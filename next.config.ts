@@ -4,11 +4,11 @@ const nextConfig: NextConfig = {
   // Standalone output para deploy Docker/EasyPanel
   output: "standalone",
   images: {
+    unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: '**' },
       { protocol: 'http', hostname: '**' },
     ],
-    formats: ['image/webp', 'image/avif'],
   },
   // Headers de cache e segurança
   async headers() {
@@ -38,9 +38,6 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   // Otimizações para evitar erro de Memória (OOM) no Easypanel/VPS
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   typescript: {
     ignoreBuildErrors: true,
   },
