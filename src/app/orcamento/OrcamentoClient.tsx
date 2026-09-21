@@ -38,19 +38,18 @@ export default function OrcamentoClient() {
       return;
     }
 
-    // Salvar no Firebase via API server-side
-    try {
-      await fetch('/api/forms/orcamento', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      // Salvar no Firebase diretamente
+      try {
+        const { addDoc, collection } = await import("firebase/firestore");
+        await addDoc(collection(db, "orcamentos"), {
           cliente: formData,
           itens: items,
-        })
-      });
-    } catch (error) {
-      console.error("Erro ao salvar orçamento no painel:", error);
-    }
+          status: 'Novo',
+          data: new Date().toISOString()
+        });
+      } catch (error) {
+        console.error("Erro ao salvar orcamento no painel:", error);
+      }
 
     const itemsText = items.map(
       (item) => `- ${item.quantity}x ${item.name} (${item.category})`
