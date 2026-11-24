@@ -4,16 +4,13 @@ service firebase.storage {
     function isAdmin() {
       return request.auth != null && request.auth.token.admin == true;
     }
-
-    match /{allPaths=**} {
-      allow read: if true; 
-      allow write: if isAdmin();
+    match /{root}/{rest=**} {
+      allow read: if root != 'curriculos';
+      allow write: if root != 'curriculos' && isAdmin();
     }
-
-    match /curriculos/{fileName} {
+    match /curriculos/{rest=**} {
       allow read: if isAdmin();
-      // O upload deve ser feito pela API server-side
-      allow write: if isAdmin();
+      allow write: if false;
     }
   }
 }

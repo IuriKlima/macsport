@@ -1,8 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Briefcase, Send, CheckCircle, Upload } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Send, CheckCircle, Upload } from "lucide-react";
 import Link from 'next/link';
+import Script from 'next/script';
+
+type Captcha = { render: (el: HTMLElement, options: Record<string, unknown>) => string; remove: (id: string) => void; reset: (id: string) => void };
+const captcha = () => (window as unknown as { turnstile?: Captcha }).turnstile;
+const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function TrabalheConoscoClient() {
   const [formData, setFormData] = useState({
@@ -17,24 +22,51 @@ export default function TrabalheConoscoClient() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
+  const [token, setToken] = useState("");
+  const [ready, setReady] = useState(false);
+  const widget = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
+  const submitting = useRef(false);
+  useEffect(() => {
+    const api = captcha();
+    if (!ready || success || !siteKey || !api || !widget.current) return;
+    const id = api.render(widget.current, {
+      sitekey: siteKey, action: "curriculo", theme: "auto", language: "pt-br",
+      callback: (value: string) => setToken(value),
+      "expired-callback": () => setToken(""),
+      "error-callback": () => { setToken(""); setError("Não foi possível verificar a segurança. Recarregue a página."); },
+    });
+    widgetId.current = id;
+    return () => { api.remove(id); widgetId.current = null; };
+  }, [ready, success]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+    const selected = e.target.files?.[0];
+    setError("");
+    if (selected && (!/\.pdf$/i.test(selected.name) || selected.type !== "application/pdf" || !selected.size || selected.size > 4 * 1024 * 1024)) {
+      e.target.value = "";
+      setFile(null);
+      setError("Selecione um PDF válido de até 4 MB.");
+      return;
     }
+    setFile(selected ?? null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current || !token) return;
+    submitting.current = true;
     setLoading(true);
     setError("");
 
     try {
       const data = new FormData();
+      data.append('token', token);
       data.append('nome', formData.nome);
       data.append('email', formData.email);
       data.append('telefone', formData.telefone);
@@ -51,19 +83,23 @@ export default function TrabalheConoscoClient() {
 
       if (!res.ok) throw new Error('Falha na API');
 
+      setToken("");
       setSuccess(true);
       setFormData({ nome: "", email: "", telefone: "", linkedin: "", mensagem: "" });
       setFile(null);
-    } catch (err: any) {
-      console.error(err);
+    } catch {
       setError("Houve um erro ao enviar seu perfil. Tente novamente mais tarde.");
     } finally {
+      submitting.current = false;
+      setToken("");
+      if (widgetId.current !== null) captcha()?.reset(widgetId.current);
       setLoading(false);
     }
   };
 
   return (
     <main className="min-h-screen bg-background text-foreground pb-16">
+      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Verificação indisponível. Recarregue a página.")} />
       {/* Header Section (Yellow) */}
       <section className="bg-[#F5C400] pt-32 pb-48 px-4 md:px-8 lg:px-16 relative">
         <div className="max-w-7xl mx-auto">
@@ -180,11 +216,11 @@ export default function TrabalheConoscoClient() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Anexar Currículo (PDF ou Word)</label>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Anexar Currículo (PDF, até 4 MB)</label>
                 <div className="relative">
                   <input
                     type="file"
-                    accept=".pdf,.doc,.docx"
+                    accept=".pdf,application/pdf"
                     onChange={handleFileChange}
                     className="hidden"
                     id="curriculo-upload"
@@ -203,9 +239,11 @@ export default function TrabalheConoscoClient() {
                 </div>
               </div>
 
+              <div ref={widget} className="flex justify-center" />
+              {!siteKey && <p role="alert" className="text-red-500 text-sm">Verificação de segurança indisponível.</p>}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !token}
                 className="w-full bg-[#F5C400] text-black font-bold text-lg py-4 rounded-[2rem] hover:bg-yellow-500 transition-colors flex items-center justify-center gap-2 mt-4 disabled:opacity-70"
               >
                 {loading ? "Enviando..." : (
