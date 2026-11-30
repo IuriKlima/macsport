@@ -1,20 +1,15 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { slugify } from '@/lib/products';
+import { getResellerProductPath, type ProductPathFields } from '@/lib/product-paths';
 
-interface Product {
+interface Product extends ProductPathFields {
   id: string;
-  nome?: string;
-  title?: string;
   imagem_url?: string;
   imageUrl?: string;
-  linha?: string;
   category?: string;
-  codigo?: string;
-  sku?: string;
   beneficios?: string | string[];
   descricao?: string;
   description?: string;
@@ -39,10 +34,10 @@ export default function ResellerProducts({
   // Extract unique categories (linhas)
   const categories = Array.from(new Set(products.map(p => (p.linha || p.category || 'Macsport').toUpperCase())));
 
-  // Reset page when filters change
-  useEffect(() => {
+  function selectCategory(category: string | null) {
+    setActiveCategory(category);
     setCurrentPage(1);
-  }, [searchTerm, activeCategory]);
+  }
 
   const filteredProducts = products.filter((item) => {
     // Filter by Category
@@ -80,7 +75,10 @@ export default function ResellerProducts({
             type="text" 
             placeholder="Buscar equipamento por nome ou código..." 
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(event) => {
+              setSearchTerm(event.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full bg-transparent border-none py-2 text-foreground focus:outline-none"
           />
         </div>
@@ -88,7 +86,7 @@ export default function ResellerProducts({
         {/* Filtro de Categorias (Linhas) */}
         <div className="flex flex-row overflow-x-auto hide-scrollbar gap-2 pb-2">
           <button 
-            onClick={() => setActiveCategory(null)}
+            onClick={() => selectCategory(null)}
             className={`flex-shrink-0 px-5 py-2 rounded-[2rem] text-sm font-medium whitespace-nowrap transition-colors ${!activeCategory ? 'bg-[#F5C400] text-black font-bold border border-[#F5C400]' : 'bg-background text-text-muted border border-border hover:border-[#F5C400]'}`}
           >
             Todos
@@ -96,7 +94,7 @@ export default function ResellerProducts({
           {categories.map((cat, idx) => (
             <button 
               key={idx}
-              onClick={() => setActiveCategory(cat as string)}
+              onClick={() => selectCategory(cat)}
               className={`flex-shrink-0 px-5 py-2 rounded-[2rem] text-sm font-medium whitespace-nowrap transition-colors ${activeCategory === cat ? 'bg-[#F5C400] text-black font-bold border border-[#F5C400]' : 'bg-background text-text-muted border border-border hover:border-[#F5C400]'}`}
             >
               Linha {cat}
@@ -108,7 +106,7 @@ export default function ResellerProducts({
       {filteredProducts.length === 0 ? (
         <div className="text-center py-20 bg-card-bg rounded-[2rem] border border-border">
           <p className="text-text-muted text-lg">Nenhum equipamento encontrado com este filtro.</p>
-          <button onClick={() => { setSearchTerm(''); setActiveCategory(null); }} className="inline-block mt-4 text-[#F5C400] hover:underline font-bold">
+          <button onClick={() => { setSearchTerm(''); selectCategory(null); }} className="inline-block mt-4 text-[#F5C400] hover:underline font-bold">
             Limpar filtros
           </button>
         </div>
@@ -117,9 +115,7 @@ export default function ResellerProducts({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
             {displayProducts.map((item) => {
               const productName = item.nome || item.title || 'Equipamento Macsport';
-              const pLinha = slugify(item.linha || item.category || 'macsport');
-              const pSlug = slugify(productName);
-              const linkUrl = `/revenda/${resellerSlug}/produto/${pLinha}/${pSlug}`;
+              const linkUrl = getResellerProductPath(resellerSlug, item);
               
               return (
                 <div key={item.id} className="bg-background rounded-2xl overflow-hidden group flex flex-col h-full border border-border hover:border-[#F5C400] transition-colors relative shadow-sm">

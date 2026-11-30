@@ -24,7 +24,7 @@ declare global {
   }
 }
 
-export default function CurriculoTurnstile({ siteKey, onTokenChange }: {
+export default function TurnstileWidget({ siteKey, onTokenChange }: {
   siteKey: string;
   onTokenChange: (token: string) => void;
 }) {
@@ -39,8 +39,11 @@ export default function CurriculoTurnstile({ siteKey, onTokenChange }: {
 
     let active = true;
     let widgetId: string | undefined;
-    const clearToken = () => onTokenChange('');
+    const clearToken = () => {
+      if (active) onTokenChange('');
+    };
     const showError = () => {
+      if (!active) return;
       clearToken();
       setVerificationError(true);
     };
@@ -54,6 +57,7 @@ export default function CurriculoTurnstile({ siteKey, onTokenChange }: {
           appearance: 'interaction-only',
           'response-field': false,
           callback: (token) => {
+            if (!active) return;
             setVerificationError(false);
             onTokenChange(token);
           },
@@ -77,7 +81,7 @@ export default function CurriculoTurnstile({ siteKey, onTokenChange }: {
     <>
       <div ref={container} />
       <Script
-        id="curriculo-turnstile"
+        id="cloudflare-turnstile"
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={() => {
           if (window.turnstile) setScriptReady(true);

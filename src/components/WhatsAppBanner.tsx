@@ -1,10 +1,12 @@
-import Link from "next/link";
-import Image from "next/image";
-import { getSettings } from "@/lib/settings";
+'use client';
 
-export async function WhatsAppBanner() {
-  const settings = await getSettings();
-  const whatsappNumber = settings.whatsapp ? settings.whatsapp.replace(/\D/g, '') : "5511975297371";
+import Image from "next/image";
+import { useSiteSettings } from "@/components/useSiteSettings";
+import { defaultSettings } from "@/lib/settings";
+
+export function WhatsAppBanner() {
+  const settings = useSiteSettings();
+  const whatsappNumber = (settings.whatsapp || defaultSettings.whatsapp).replace(/\D/g, '');
   const whatsappLink = `https://wa.me/${whatsappNumber}`;
 
   return (

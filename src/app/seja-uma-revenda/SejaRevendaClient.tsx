@@ -1,57 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { db } from "@/lib/firebase";
+import type { FormEvent } from 'react';
 import { Send, CheckCircle, TrendingUp, ShieldCheck, Settings } from "lucide-react";
-import Link from 'next/link';
 import Image from 'next/image';
+import {
+  CommercialFormChallenge, CommercialFormConfirmation, CommercialFormError, useCommercialForm,
+} from '@/components/CommercialForm';
+import { estadosBrasil, limitesFormulario } from '@/lib/commercial-form-options';
 
-export default function SejaRevendaClient() {
-  const [formData, setFormData] = useState({
-    nome: "",
-    email: "",
-    telefone: "",
-    empresa: "",
-    cnpj: "",
-    cidade: "",
-    estado: "",
-    mensagem: "",
-  });
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
+const fieldClass = 'w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-foreground';
+const labelClass = 'block text-sm font-medium text-text-muted mb-1';
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+export default function SejaRevendaClient({ siteKey }: { siteKey?: string }) {
+  const { pending, success, error, submit, reset, token, setToken, verificationAttempt } = useCommercialForm('revenda');
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    try {
-      const res = await fetch('/api/forms/revenda', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-      if (!res.ok) throw new Error('Falha na API');
-      setSuccess(true);
-      setFormData({ nome: "", email: "", telefone: "", empresa: "", cnpj: "", cidade: "", estado: "", mensagem: "" });
-    } catch (err: any) {
-      console.error(err);
-      setError("Houve um erro ao enviar seu cadastro. Tente novamente mais tarde.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const estadosBrasil = [
-    "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG",
-    "PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"
-  ];
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(Object.fromEntries(new FormData(event.currentTarget)));
+  }
 
   return (
     <main className="min-h-screen bg-background text-foreground pb-16">
@@ -121,26 +87,24 @@ export default function SejaRevendaClient() {
           {success ? (
             <div className="text-center py-16">
               <div className="w-24 h-24 bg-green-500/10 text-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                <CheckCircle size={48} />
+                <CheckCircle size={48} aria-hidden="true" />
               </div>
-              <h2 className="text-3xl font-bold text-white mb-4">Cadastro Enviado!</h2>
+              <CommercialFormConfirmation className="text-3xl font-bold text-foreground mb-4">Cadastro enviado</CommercialFormConfirmation>
               <p className="text-gray-400 max-w-lg mx-auto text-lg mb-8">
                 Recebemos suas informações com sucesso. Em breve um de nossos consultores especializados entrará em contato.
               </p>
-              <button 
-                onClick={() => setSuccess(false)}
+              <button
+                type="button"
+                onClick={reset}
                 className="bg-transparent text-[#F5C400] font-bold py-3 px-8 border border-[#F5C400] rounded-full hover:bg-[#F5C400] hover:text-black transition-colors"
               >
                 Fazer outro cadastro
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {error && (
-                <div className="bg-red-500/10 border border-red-500 text-red-500 p-4 rounded-xl text-sm text-center font-medium">
-                  {error}
-                </div>
-              )}
+            <form onSubmit={handleSubmit} aria-busy={pending} className="space-y-6">
+              <CommercialFormError error={error} />
+              <fieldset disabled={pending} className="space-y-6">
               
               {/* Informações Pessoais */}
               <div className="space-y-6 pb-6 border-b border-border">
@@ -150,17 +114,17 @@ export default function SejaRevendaClient() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">Nome Completo *</label>
-                    <input required type="text" name="nome" value={formData.nome} onChange={handleChange} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white" placeholder="Seu nome" />
+                    <label htmlFor="revenda-nome" className={labelClass}>Nome Completo *</label>
+                    <input required id="revenda-nome" type="text" name="nome" autoComplete="name" maxLength={limitesFormulario.nome} className={fieldClass} placeholder="Seu nome" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">Telefone / WhatsApp *</label>
-                    <input required type="tel" name="telefone" value={formData.telefone} onChange={handleChange} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white" placeholder="(11) 99999-9999" />
+                    <label htmlFor="revenda-telefone" className={labelClass}>Telefone / WhatsApp *</label>
+                    <input required id="revenda-telefone" type="tel" name="telefone" autoComplete="tel" maxLength={limitesFormulario.telefone} className={fieldClass} placeholder="(11) 99999-9999" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1">E-mail Profissional *</label>
-                  <input required type="email" name="email" value={formData.email} onChange={handleChange} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white" placeholder="voce@suaempresa.com.br" />
+                  <label htmlFor="revenda-email" className={labelClass}>E-mail Profissional *</label>
+                  <input required id="revenda-email" type="email" name="email" autoComplete="email" maxLength={limitesFormulario.email} className={fieldClass} placeholder="voce@suaempresa.com.br" />
                 </div>
               </div>
 
@@ -172,23 +136,23 @@ export default function SejaRevendaClient() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">Nome da Empresa (Razão/Fantasia) *</label>
-                    <input required type="text" name="empresa" value={formData.empresa} onChange={handleChange} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white" placeholder="Nome da Loja/Empresa" />
+                    <label htmlFor="revenda-empresa" className={labelClass}>Nome da Empresa (Razão/Fantasia) *</label>
+                    <input required id="revenda-empresa" type="text" name="empresa" autoComplete="organization" maxLength={limitesFormulario.empresa} className={fieldClass} placeholder="Nome da Loja/Empresa" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">CNPJ *</label>
-                    <input required type="text" name="cnpj" value={formData.cnpj} onChange={handleChange} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white" placeholder="00.000.000/0000-00" />
+                    <label htmlFor="revenda-cnpj" className={labelClass}>CNPJ *</label>
+                    <input required id="revenda-cnpj" type="text" name="cnpj" maxLength={limitesFormulario.cnpj} className={fieldClass} placeholder="00.000.000/0000-00" />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-400 mb-1">Cidade Principal de Atuação *</label>
-                    <input required type="text" name="cidade" value={formData.cidade} onChange={handleChange} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white" placeholder="Sua Cidade" />
+                    <label htmlFor="revenda-cidade" className={labelClass}>Cidade Principal de Atuação *</label>
+                    <input required id="revenda-cidade" type="text" name="cidade" autoComplete="address-level2" maxLength={limitesFormulario.cidade} className={fieldClass} placeholder="Sua Cidade" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">Estado *</label>
-                    <select required name="estado" value={formData.estado} onChange={handleChange} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white">
+                    <label htmlFor="revenda-estado" className={labelClass}>Estado *</label>
+                    <select required id="revenda-estado" name="estado" defaultValue="" autoComplete="address-level1" className={fieldClass}>
                       <option value="">UF</option>
                       {estadosBrasil.map(uf => (
                         <option key={uf} value={uf}>{uf}</option>
@@ -198,16 +162,19 @@ export default function SejaRevendaClient() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1">Conte um pouco sobre sua operação (Opcional)</label>
-                  <textarea name="mensagem" value={formData.mensagem} onChange={handleChange} rows={4} className="w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-white" placeholder="Quais marcas você já trabalha? Tem equipe de vendas externa?"></textarea>
+                  <label htmlFor="revenda-mensagem" className={labelClass}>Conte um pouco sobre sua operação (Opcional)</label>
+                  <textarea id="revenda-mensagem" name="mensagem" rows={4} maxLength={limitesFormulario.mensagem} className={fieldClass} placeholder="Quais marcas você já trabalha? Tem equipe de vendas externa?" />
                 </div>
               </div>
+              </fieldset>
+
+              <CommercialFormChallenge siteKey={siteKey} attempt={verificationAttempt} onTokenChange={setToken} />
 
               <div className="pt-6">
-                <button type="submit" disabled={loading} className="w-full bg-[#F5C400] text-black font-black text-xl py-5 rounded-[2rem] hover:bg-yellow-500 transition-colors flex items-center justify-center gap-3 disabled:opacity-70 shadow-lg shadow-[#F5C400]/20">
-                  {loading ? "Processando..." : (
+                <button type="submit" disabled={pending || !token} className="w-full bg-[#F5C400] text-black font-black text-xl py-5 rounded-[2rem] hover:bg-yellow-500 transition-colors flex items-center justify-center gap-3 disabled:opacity-70 shadow-lg shadow-[#F5C400]/20">
+                  {pending ? "Enviando..." : (
                     <>
-                      <Send size={24} />
+                      <Send size={24} aria-hidden="true" />
                       Solicitar Contato Comercial
                     </>
                   )}

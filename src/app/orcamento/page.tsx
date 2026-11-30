@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import OrcamentoClient from './OrcamentoClient';
 
 export const metadata: Metadata = {
@@ -10,6 +11,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function OrcamentoPage() {
-  return <OrcamentoClient />;
+export default async function OrcamentoPage() {
+  await connection();
+  const siteKey = process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  return <OrcamentoClient siteKey={siteKey} />;
 }

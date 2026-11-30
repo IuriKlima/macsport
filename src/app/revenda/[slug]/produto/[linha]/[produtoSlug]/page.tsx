@@ -1,7 +1,10 @@
+import { cache } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Check } from 'lucide-react'
-import { getProductBySlugAndLinha, getProducts, slugify } from '@/lib/products'
+import { getProductBySlugAndLinha, getProducts } from '@/lib/products'
+import { getProductMetadata } from '@/lib/product-metadata'
+import { getResellerProductPath, slugify } from '@/lib/product-paths'
 import { collection, getDocs } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { notFound } from 'next/navigation'
@@ -11,7 +14,17 @@ import { ShareButton } from '@/components/ShareButton'
 
 export const dynamic = 'force-dynamic';
 
-export default async function RevendaProdutoPage({ params }: { params: Promise<{ slug: string, linha: string, produtoSlug: string }> }) {
+type RevendaProdutoPageProps = { params: Promise<{ slug: string, linha: string, produtoSlug: string }> }
+const getProduct = cache(getProductBySlugAndLinha)
+
+export async function generateMetadata({ params }: RevendaProdutoPageProps) {
+  const { linha, produtoSlug } = await params
+  const produto = await getProduct(linha, produtoSlug)
+  if (!produto) notFound()
+  return getProductMetadata(produto)
+}
+
+export default async function RevendaProdutoPage({ params }: RevendaProdutoPageProps) {
   const resolvedParams = await params
   const { slug, linha, produtoSlug } = resolvedParams
 
@@ -33,7 +46,7 @@ export default async function RevendaProdutoPage({ params }: { params: Promise<{
   }
 
   // 2. Fetch Produto
-  const produto = await getProductBySlugAndLinha(linha, produtoSlug)
+  const produto = await getProduct(linha, produtoSlug)
   
   if (!produto) {
     notFound()
@@ -155,7 +168,7 @@ export default async function RevendaProdutoPage({ params }: { params: Promise<{
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
             {sugestoes.map((item: any) => (
               <div key={item.id} className="bg-card-bg rounded-2xl overflow-hidden group flex flex-col h-full border border-border hover:border-[#F5C400] transition-colors relative shadow-sm">
-                <Link href={`/revenda/${slug}/produto/${encodeURIComponent((item.linha || item.category || 'macsport').toLowerCase())}/${encodeURIComponent((item.nome || item.title || '').toLowerCase().replace(/ /g, '-'))}`} className="relative w-full h-40 md:h-48 bg-card-bg p-4 flex items-center justify-center block">
+                <Link href={getResellerProductPath(slug, item)} className="relative w-full h-40 md:h-48 bg-card-bg p-4 flex items-center justify-center block">
                   {(item.imagem_url || item.imageUrl) ? (
                     <Image src={(item.imagem_url || item.imageUrl)} alt={(item.nome || item.title) || 'Equipamento'} fill className="object-contain mix-blend-multiply p-2" sizes="(max-width: 768px) 50vw, 25vw" />
                   ) : (
@@ -174,11 +187,11 @@ export default async function RevendaProdutoPage({ params }: { params: Promise<{
                       Linha {item.linha || item.category || 'Macsport'}
                     </span>
                   </div>
-                  <Link href={`/revenda/${slug}/produto/${encodeURIComponent((item.linha || item.category || 'macsport').toLowerCase())}/${encodeURIComponent((item.nome || item.title || '').toLowerCase().replace(/ /g, '-'))}`}>
+                  <Link href={getResellerProductPath(slug, item)}>
                     <h3 className="text-sm md:text-base font-bold text-foreground mb-3 md:mb-4 line-clamp-2 leading-tight hover:text-[#F5C400] transition-colors">{(item.nome || item.title)}</h3>
                   </Link>
                   <div className="mt-auto pt-3 md:pt-4 border-t border-border">
-                    <Link href={`/revenda/${slug}/produto/${encodeURIComponent((item.linha || item.category || 'macsport').toLowerCase())}/${encodeURIComponent((item.nome || item.title || '').toLowerCase().replace(/ /g, '-'))}`} className="block text-center w-full bg-transparent group-hover:bg-[#F5C400] text-[#F5C400] group-hover:text-black border border-[#F5C400] py-2 px-2 md:px-4 rounded-xl text-xs md:text-sm font-bold transition-colors">
+                    <Link href={getResellerProductPath(slug, item)} className="block text-center w-full bg-transparent group-hover:bg-[#F5C400] text-[#F5C400] group-hover:text-black border border-[#F5C400] py-2 px-2 md:px-4 rounded-xl text-xs md:text-sm font-bold transition-colors">
                       VER DETALHES
                     </Link>
                   </div>

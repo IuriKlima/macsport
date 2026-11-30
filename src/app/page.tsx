@@ -1,9 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
+import type { Metadata } from "next";
+import { ArrowRight } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { getProducts } from "@/lib/products";
 import { getPosts } from "@/lib/blog";
+import { getHomeShowcase } from "@/lib/catalog";
 import { BannerSlider } from "@/components/BannerSlider";
 import { HomeProductShowcase } from "@/components/HomeProductShowcase";
 import ReviewsSlider from "@/components/ReviewsSlider";
@@ -11,23 +14,60 @@ import { WhatsAppBanner } from "@/components/WhatsAppBanner";
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
-  const products = await getProducts();
-  const allPosts = await getPosts();
-  const topPosts = allPosts.slice(0, 3);
-  
-  let initialBanners: any[] = [];
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
+async function getHomeBanners() {
   try {
-    const snap = await getDocs(collection(db, "slides"));
-    if (!snap.empty) {
-      initialBanners = snap.docs.map(d => d.data()).sort((a: any, b: any) => a.order - b.order);
-    }
+    const snapshot = await getDocs(collection(db, "slides"));
+    if (snapshot.empty) return [];
+    return snapshot.docs.map(doc => doc.data()).sort((left, right) => Number(left.order ?? 0) - Number(right.order ?? 0));
   } catch (err) {
     console.error("Failed to load slides on server", err);
+    return [];
   }
+}
+
+export default async function Home() {
+  const [products, allPosts, initialBanners] = await Promise.all([
+    getProducts(),
+    getPosts(),
+    getHomeBanners(),
+  ]);
+  const topPosts = allPosts.slice(0, 3);
+  const showcase = getHomeShowcase(products);
 
   return (
     <div className="flex flex-col w-full">
+      <section className="bg-[#111] px-4 py-12 text-white md:px-8 md:py-16">
+        <div className="mx-auto max-w-7xl">
+          <div className="max-w-3xl">
+            <h1 className="text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">
+              Equipamentos profissionais para academias
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-gray-300 sm:text-lg">
+              Monte ou renove sua academia com a Macsport. Conheça nossas linhas de fabricação nacional e conte com atendimento direto da fábrica.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/orcamento"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-macsport px-5 font-bold text-black transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-macsport sm:px-7"
+              >
+                Pedir orçamento
+                <ArrowRight aria-hidden size={18} />
+              </Link>
+              <Link
+                href="/equipamentos"
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-gray-500 px-5 font-bold text-white transition-colors hover:border-macsport focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-macsport sm:px-7"
+              >
+                Ver equipamentos
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Banners Section */}
       <section className="w-full flex flex-col">
         <BannerSlider initialBanners={initialBanners} />
@@ -59,7 +99,7 @@ export default async function Home() {
           </div>
           
           <div data-aos="fade-up" data-aos-delay="200">
-            <HomeProductShowcase products={products} />
+            <HomeProductShowcase sections={showcase} />
           </div>
         </div>
       </section>
@@ -99,7 +139,7 @@ export default async function Home() {
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {topPosts.map((post: any, index: number) => (
+            {topPosts.map((post, index) => (
               <Link href={`/blog/${post.slug || post.id}`} key={post.id} className="group cursor-pointer block" data-aos="fade-up" data-aos-delay={index * 100}>
                 <article>
                   <div className="w-full h-56 bg-gray-200 rounded-[2rem] overflow-hidden mb-4 relative">

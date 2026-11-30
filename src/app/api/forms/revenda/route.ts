@@ -1,54 +1,35 @@
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { formsDb } from '@/lib/firebase-forms';
-import { FieldValue } from 'firebase-admin/firestore';
-import { verifyTurnstile } from '@/lib/turnstile';
+import { limitesFormulario } from '@/lib/commercial-form-options';
+import { camposFormulario, formatFormText, handleCommercialForm } from '@/lib/commercial-forms';
 
-const revendaSchema = z.object({
-  nome: z.string().min(1),
-  email: z.string().email(),
-  telefone: z.string().min(1),
-  empresa: z.string().min(1),
-  cnpj: z.string().min(1),
-  cidade: z.string().min(1),
-  estado: z.string().min(1),
-  mensagem: z.string().optional(),
-  token: z.string(),
-}).strict();
+export const runtime = 'nodejs';
+
+const revendaSchema = z.strictObject({
+  nome: camposFormulario.nome,
+  email: camposFormulario.email,
+  telefone: camposFormulario.telefone,
+  empresa: camposFormulario.empresa.min(1),
+  cnpj: z.string().trim().max(limitesFormulario.cnpj)
+    .regex(/^(?:[a-z0-9]{12}\d{2}|[a-z0-9]{2}\.[a-z0-9]{3}\.[a-z0-9]{3}\/[a-z0-9]{4}-\d{2})$/i),
+  cidade: camposFormulario.cidade,
+  estado: camposFormulario.estado,
+  mensagem: camposFormulario.mensagem.optional(),
+  token: camposFormulario.token,
+});
 
 export async function POST(request: Request) {
-  try {
-    const contentLength = Number(request.headers.get('content-length') || 0);
-    if (contentLength > 500 * 1024) { // 500KB limit
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    const body = await request.json();
-    const parsed = revendaSchema.safeParse(body);
-    
-    if (!parsed.success) {
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    const { token, ...formData } = parsed.data;
-
-    const isValidTurnstile = await verifyTurnstile(token, request);
-    if (!isValidTurnstile) {
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    if (!formsDb) {
-      return NextResponse.json({ error: 'Internal Server Error' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    await formsDb.collection('revendas_leads').add({
-      ...formData,
-      status: 'Novo',
-      data: FieldValue.serverTimestamp(),
-    });
-
-    return NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
-  }
+  return handleCommercialForm(request, revendaSchema, (fields) => ({
+    replyTo: fields.email,
+    subject: 'Nova solicitação de revenda pelo site da Macsport',
+    text: formatFormText({
+      Nome: fields.nome,
+      'E-mail profissional': fields.email,
+      'Telefone / WhatsApp': fields.telefone,
+      Empresa: fields.empresa,
+      CNPJ: fields.cnpj,
+      'Cidade principal de atuação': `${fields.cidade} - ${fields.estado}`,
+      Mensagem: fields.mensagem,
+    }),
+    lead: { collection: 'revendas_leads', fields },
+  }));
 }

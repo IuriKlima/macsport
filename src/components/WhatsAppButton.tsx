@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import { X, Send } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useSiteSettings } from "@/components/useSiteSettings";
 import { db } from "@/lib/firebase";
+import { defaultSettings } from "@/lib/settings";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 type Message = { id: number; sender: "bot" | "user"; text: string };
@@ -11,6 +13,7 @@ type Step = "name" | "city" | "phone" | "done";
 
 export function WhatsAppButton({ phoneNumber }: { phoneNumber?: string }) {
   const { t } = useLanguage();
+  const settings = useSiteSettings(!phoneNumber);
   const [showTooltip, setShowTooltip] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -38,17 +41,10 @@ export function WhatsAppButton({ phoneNumber }: { phoneNumber?: string }) {
   }, [isDismissed, isOpen]);
 
   useEffect(() => {
-    if (isOpen) {
-      setShowTooltip(false);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const defaultNumber = "5511975297371"; // Fallback if settings.whatsapp is missing
-  const cleanNumber = (phoneNumber || defaultNumber).replace(/\D/g, "");
+  const cleanNumber = (phoneNumber || settings.whatsapp || defaultSettings.whatsapp).replace(/\D/g, "");
 
   const handleSend = () => {
     const text = inputValue.trim();
@@ -200,7 +196,10 @@ export function WhatsAppButton({ phoneNumber }: { phoneNumber?: string }) {
 
       {!isOpen && (
         <button
-          onClick={() => setIsOpen(true)}
+          onClick={() => {
+            setShowTooltip(false);
+            setIsOpen(true);
+          }}
           className="bg-[#25D366] text-white p-4 rounded-full shadow-xl hover:bg-[#1ebd59] hover:scale-110 transition-transform duration-300 flex items-center justify-center"
           aria-label="Fale conosco no WhatsApp"
           onMouseEnter={() => setShowTooltip(true)}

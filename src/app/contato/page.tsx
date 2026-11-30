@@ -1,6 +1,8 @@
-import { Mail, MapPin, Phone, Clock, FileText, Send, Loader2, ArrowRight } from 'lucide-react'
+import { Mail, MapPin, Phone } from 'lucide-react'
 import type { Metadata } from 'next'
+import { connection } from 'next/server'
 import { WhatsAppBanner } from '@/components/WhatsAppBanner'
+import ContatoForm from './ContatoForm'
 
 export const metadata: Metadata = {
   title: 'Contato',
@@ -13,7 +15,10 @@ export const metadata: Metadata = {
 
 import Link from 'next/link'
 
-export default function ContatoPage() {
+export default async function ContatoPage() {
+  await connection()
+  const siteKey = process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+
   return (
     <main className="min-h-screen bg-background text-foreground pb-16">
       {/* Header Section */}
@@ -46,77 +51,7 @@ export default function ContatoPage() {
           <div className="flex flex-col lg:flex-row gap-12">
           {/* Form */}
           <div className="w-full lg:w-2/3 bg-card-bg p-8 md:p-10 rounded-[2rem] border border-border shadow-2xl">
-            <form className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label htmlFor="nome" className="text-sm font-medium text-text-muted">Nome Completo</label>
-                  <input 
-                    type="text" 
-                    id="nome" 
-                    className="w-full bg-background border border-border rounded-[2rem] px-4 py-3 text-foreground focus:outline-none focus:border-[#F5C400] transition-colors"
-                    placeholder="Seu nome"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="empresa" className="text-sm font-medium text-text-muted">Empresa / Academia</label>
-                  <input 
-                    type="text" 
-                    id="empresa" 
-                    className="w-full bg-background border border-border rounded-[2rem] px-4 py-3 text-foreground focus:outline-none focus:border-[#F5C400] transition-colors"
-                    placeholder="Nome da sua academia"
-                  />
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label htmlFor="email" className="text-sm font-medium text-text-muted">E-mail</label>
-                  <input 
-                    type="email" 
-                    id="email" 
-                    className="w-full bg-background border border-border rounded-[2rem] px-4 py-3 text-foreground focus:outline-none focus:border-[#F5C400] transition-colors"
-                    placeholder="seu@email.com"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="telefone" className="text-sm font-medium text-text-muted">Telefone / WhatsApp</label>
-                  <input 
-                    type="tel" 
-                    id="telefone" 
-                    className="w-full bg-background border border-border rounded-[2rem] px-4 py-3 text-foreground focus:outline-none focus:border-[#F5C400] transition-colors"
-                    placeholder="(00) 00000-0000"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="assunto" className="text-sm font-medium text-text-muted">Assunto</label>
-                <select 
-                  id="assunto" 
-                  className="w-full bg-background border border-border rounded-[2rem] px-4 py-3 text-foreground focus:outline-none focus:border-[#F5C400] transition-colors appearance-none"
-                >
-                  <option value="">Selecione um assunto</option>
-                  <option value="orcamento">Solicitar Orçamento</option>
-                  <option value="suporte">Suporte Técnico</option>
-                  <option value="revenda">Seja um Revendedor</option>
-                  <option value="outros">Outros</option>
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="mensagem" className="text-sm font-medium text-text-muted">Mensagem</label>
-                <textarea 
-                  id="mensagem" 
-                  rows={5}
-                  className="w-full bg-background border border-border rounded-[2rem] px-4 py-3 text-foreground focus:outline-none focus:border-[#F5C400] transition-colors resize-none"
-                  placeholder="Como podemos te ajudar?"
-                ></textarea>
-              </div>
-
-              <button type="submit" className="w-full bg-[#F5C400] hover:bg-yellow-500 text-black font-bold py-4 rounded-[2rem] transition-colors text-lg">
-                ENVIAR MENSAGEM
-              </button>
-            </form>
+            <ContatoForm siteKey={siteKey} />
           </div>
 
           {/* Contact Info */}

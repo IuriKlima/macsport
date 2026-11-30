@@ -1,58 +1,49 @@
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { formsDb } from '@/lib/firebase-forms';
-import { FieldValue } from 'firebase-admin/firestore';
-import { verifyTurnstile } from '@/lib/turnstile';
+import { etapasOrcamento, perfisOrcamento } from '@/lib/commercial-form-options';
+import { camposFormulario, formatFormText, handleCommercialForm } from '@/lib/commercial-forms';
 
-const orcamentoSchema = z.object({
-  cliente: z.object({
-    nome: z.string().min(1),
-    telefone: z.string().min(1),
-    email: z.string().email(),
-    perfil: z.string(),
-    cidade: z.string(),
-    estado: z.string(),
-    etapa: z.string(),
-    mensagem: z.string().optional(),
-  }).strict(),
-  itens: z.array(z.any()),
-  token: z.string(), // Turnstile token required
-}).strict();
+export const runtime = 'nodejs';
+
+const itemSchema = z.object({
+  id: z.string().trim().min(1).max(200),
+  name: z.string().trim().min(1).max(200),
+  category: z.string().trim().min(1).max(160),
+  quantity: z.int().positive(),
+});
+
+const orcamentoSchema = z.strictObject({
+  cliente: z.strictObject({
+    nome: camposFormulario.nome,
+    telefone: camposFormulario.telefone,
+    email: camposFormulario.email,
+    perfil: z.enum(perfisOrcamento),
+    cidade: camposFormulario.cidade,
+    estado: camposFormulario.estado,
+    etapa: z.enum(etapasOrcamento),
+    mensagem: camposFormulario.mensagem.optional(),
+  }),
+  itens: z.array(itemSchema),
+  token: camposFormulario.token,
+});
 
 export async function POST(request: Request) {
-  try {
-    const contentLength = Number(request.headers.get('content-length') || 0);
-    if (contentLength > 500 * 1024) { // 500KB limit
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    const body = await request.json();
-    const parsed = orcamentoSchema.safeParse(body);
-    
-    if (!parsed.success) {
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    const { cliente, itens, token } = parsed.data;
-
-    const isValidTurnstile = await verifyTurnstile(token, request);
-    if (!isValidTurnstile) {
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    if (!formsDb) {
-      return NextResponse.json({ error: 'Internal Server Error' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    await formsDb.collection('orcamentos').add({
-      cliente,
-      itens,
-      status: 'Novo',
-      data: FieldValue.serverTimestamp(),
-    });
-
-    return NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
-  }
+  return handleCommercialForm(request, orcamentoSchema, ({ cliente, itens }) => ({
+    replyTo: cliente.email,
+    subject: 'Nova solicitação de orçamento pelo site da Macsport',
+    text: formatFormText({
+      Nome: cliente.nome,
+      'E-mail': cliente.email,
+      'Telefone / WhatsApp': cliente.telefone,
+      'Perfil do negócio': cliente.perfil,
+      Local: `${cliente.cidade} - ${cliente.estado}`,
+      'Etapa do projeto': cliente.etapa,
+      Equipamentos: itens.map(({ name, quantity, category }) => `- ${quantity} x ${name} (${category})`).join('\n')
+        || 'Nenhum equipamento selecionado.',
+      Mensagem: cliente.mensagem,
+    }),
+    lead: {
+      collection: 'orcamentos',
+      fields: { cliente, itens: itens.map((item) => ({ ...item, nome: item.name, quantidade: item.quantity })) },
+    },
+  }));
 }

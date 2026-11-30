@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Send, CheckCircle, Upload } from "lucide-react";
 import Link from 'next/link';
-import CurriculoTurnstile from './CurriculoTurnstile';
+import TurnstileWidget from '@/components/TurnstileWidget';
 
 const sendError = "Houve um erro ao enviar sua candidatura. Tente novamente mais tarde.";
 
@@ -220,7 +220,7 @@ export default function TrabalheConoscoClient({ siteKey }: { siteKey?: string })
               </div>
 
               {siteKey ? (
-                <CurriculoTurnstile
+                <TurnstileWidget
                   key={verificationAttempt}
                   siteKey={siteKey}
                   onTokenChange={setToken}

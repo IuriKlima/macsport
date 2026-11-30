@@ -42,6 +42,9 @@ service cloud.firestore {
     match /leads-revendas/{leadId} {
       allow read, write: if isAdmin();
     }
+    match /revendas_leads/{leadId} {
+      allow read, write: if isAdmin();
+    }
     match /curriculos/{curriculoId} {
       allow read, write: if isAdmin();
     }

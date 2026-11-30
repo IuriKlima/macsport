@@ -1,24 +1,41 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
-export function CookieBanner() {
-  const [show, setShow] = useState(false);
+const consentKey = "macsport-cookie-consent";
 
-  useEffect(() => {
-    const consent = localStorage.getItem("macsport-cookie-consent");
-    if (!consent) {
-      setShow(true);
-    }
-  }, []);
+function subscribeToConsent(callback: () => void) {
+  window.addEventListener(consentKey, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(consentKey, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function shouldShowConsent() {
+  try {
+    return localStorage.getItem(consentKey) !== "true";
+  } catch {
+    return true;
+  }
+}
+
+export function CookieBanner() {
+  const [dismissed, setDismissed] = useState(false);
+  const show = useSyncExternalStore(subscribeToConsent, shouldShowConsent, () => false);
 
   const acceptCookies = () => {
-    localStorage.setItem("macsport-cookie-consent", "true");
-    setShow(false);
+    try {
+      localStorage.setItem(consentKey, "true");
+      window.dispatchEvent(new Event(consentKey));
+    } catch {
+      setDismissed(true);
+    }
   };
 
-  if (!show) return null;
+  if (!show || dismissed) return null;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-sm text-white z-[9999] px-4 py-4 border-t border-yellow-500/30">

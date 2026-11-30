@@ -1,7 +1,10 @@
+import { cache } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Check, FileText, Settings, ShieldCheck, Star } from 'lucide-react'
-import { getProductBySlugAndLinha, getProducts, slugify } from '@/lib/products'
+import { ArrowLeft, Check } from 'lucide-react'
+import { getProductBySlugAndLinha, getProducts } from '@/lib/products'
+import { getProductMetadata } from '@/lib/product-metadata'
+import { getProductPath } from '@/lib/product-paths'
 import { notFound } from 'next/navigation'
 import ReviewsSlider from '@/components/ReviewsSlider'
 import { AddToCartButton } from '@/components/AddToCartButton'
@@ -10,9 +13,19 @@ import { ShareButton } from '@/components/ShareButton'
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProdutoPage({ params }: { params: Promise<{ linha: string, slug: string }> }) {
+type ProdutoPageProps = { params: Promise<{ linha: string, slug: string }> }
+const getProduct = cache(getProductBySlugAndLinha)
+
+export async function generateMetadata({ params }: ProdutoPageProps) {
+  const { linha, slug } = await params
+  const produto = await getProduct(linha, slug)
+  if (!produto) notFound()
+  return getProductMetadata(produto)
+}
+
+export default async function ProdutoPage({ params }: ProdutoPageProps) {
   const resolvedParams = await params
-  const produto = await getProductBySlugAndLinha(resolvedParams.linha, resolvedParams.slug)
+  const produto = await getProduct(resolvedParams.linha, resolvedParams.slug)
   
   if (!produto) {
     notFound()
@@ -159,7 +172,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ linha:
                     {typeof item.beneficios === 'string' ? item.beneficios : (Array.isArray(item.beneficios) ? item.beneficios[0] : (item.descricao || item.description || ''))}
                   </p>
                   <div className="mt-auto pt-3 md:pt-4 border-t border-border">
-                    <Link href={`/produto/${slugify(item.linha || 'macsport')}/${slugify((item.nome || item.title))}`} className="block text-center w-full bg-transparent group-hover:bg-[#F5C400] text-[#F5C400] group-hover:text-black border border-[#F5C400] py-2 px-2 md:px-4 rounded-t-3xl rounded-b-none text-xs md:text-sm font-bold transition-colors before:absolute before:inset-0">
+                    <Link href={getProductPath(item)} className="block text-center w-full bg-transparent group-hover:bg-[#F5C400] text-[#F5C400] group-hover:text-black border border-[#F5C400] py-2 px-2 md:px-4 rounded-t-3xl rounded-b-none text-xs md:text-sm font-bold transition-colors before:absolute before:inset-0">
                       VER PRODUTOS
                     </Link>
                   </div>

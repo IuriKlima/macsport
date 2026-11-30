@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
 import { z } from 'zod';
+import { getFormSmtpSettings, sendFormMail } from '@/lib/form-mail';
 import { verifyTurnstile } from '@/lib/turnstile';
 
 export const runtime = 'nodejs';
@@ -20,15 +20,6 @@ const curriculoSchema = z.object({
   mensagem: z.string().trim().max(8000).optional(),
   token: z.string().min(1).max(2048),
 }).strict();
-
-const smtpSchema = z.object({
-  SMTP_HOST: z.string().trim().min(1),
-  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
-  SMTP_USER: z.string().min(1),
-  SMTP_PASS: z.string().min(1),
-  SMTP_FROM: z.email(),
-  CURRICULOS_EMAIL_DESTINO: z.email().default('contato@macsport.com.br'),
-});
 
 function errorResponse(error: string, status: number) {
   return NextResponse.json({ error }, { status, headers });
@@ -84,27 +75,12 @@ export async function POST(request: Request) {
     return errorResponse('A verificação de segurança falhou. Tente novamente.', 400);
   }
 
-  const smtp = smtpSchema.safeParse(process.env);
-  if (!smtp.success) {
-    console.error('Configuração SMTP inválida para envio de currículos.', smtp.error.issues.map(issue => issue.path[0]));
+  const smtp = getFormSmtpSettings('CURRICULOS_EMAIL_DESTINO');
+  if (!smtp) {
     return errorResponse('O envio de currículos está temporariamente indisponível.', 503);
   }
 
   try {
-    const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, CURRICULOS_EMAIL_DESTINO } = smtp.data;
-    const transport = nodemailer.createTransport({
-      host: SMTP_HOST,
-      port: SMTP_PORT,
-      secure: SMTP_PORT === 465,
-      requireTLS: SMTP_PORT !== 465,
-      auth: { user: SMTP_USER, pass: SMTP_PASS },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 20_000,
-      disableFileAccess: true,
-      disableUrlAccess: true,
-    });
-
     const text = [
       'Nome\n' + nome,
       'E-mail\n' + email,
@@ -113,22 +89,19 @@ export async function POST(request: Request) {
       ...(mensagem ? ['Mensagem\n' + mensagem] : []),
     ].join('\n\n');
 
-    const result = await transport.sendMail({
-      from: SMTP_FROM,
-      to: CURRICULOS_EMAIL_DESTINO,
+    const accepted = await sendFormMail(smtp, {
       replyTo: email,
       subject: 'Nova candidatura pelo site da Macsport',
       text,
       attachments: file ? [{ filename: file.name, content: Buffer.from(await file.arrayBuffer()) }] : [],
     });
-    if (result.accepted.length === 0) {
+    if (!accepted) {
       return errorResponse(deliveryFailed, 502);
     }
 
     return NextResponse.json({ success: true }, { headers });
-  } catch (error) {
-    const code = error instanceof Error && 'code' in error ? error.code : 'UNKNOWN';
-    console.error('Falha no envio de currículo por SMTP.', code);
+  } catch {
+    console.error('Falha no envio de currículo por SMTP.');
     return errorResponse(deliveryFailed, 502);
   }
 }

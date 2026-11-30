@@ -1,155 +1,164 @@
-import Link from 'next/link'
-import Image from 'next/image'
-import { Filter } from 'lucide-react'
-import { getProducts, slugify } from '@/lib/products'
-import type { Metadata } from 'next'
-import { EquipamentosGrid } from './EquipamentosGrid'
-import { WhatsAppBanner } from '@/components/WhatsAppBanner'
-
-export const metadata: Metadata = {
-  title: 'Equipamentos Profissionais para Academias',
-  description: 'Explore nosso catálogo completo de equipamentos profissionais. Linhas Uranos, New Evo, Sigma, Evo e Cromus com engenharia brasileira.',
-  openGraph: {
-    title: 'Equipamentos Profissionais para Academias',
-    description: 'Explore nosso catálogo completo de equipamentos profissionais. Linhas Uranos, New Evo, Sigma, Evo e Cromus com engenharia brasileira.',
-  },
-}
+import type { Metadata } from 'next';
+import Form from 'next/form';
+import Link from 'next/link';
+import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
+import { redirect } from 'next/navigation';
+import {
+  CATALOG_TERM_LIMIT,
+  catalogHref,
+  getCatalogPage,
+  readCatalogQuery,
+  type CatalogSearchParams,
+} from '@/lib/catalog';
+import { getProducts } from '@/lib/products';
+import { WhatsAppBanner } from '@/components/WhatsAppBanner';
+import { EquipamentosGrid } from './EquipamentosGrid';
 
 export const dynamic = 'force-dynamic';
 
-export default async function EquipamentosPage({ searchParams }: { searchParams: Promise<{ categoria?: string, linha?: string }> }) {
-  const resolvedSearchParams = await searchParams
-  const categoriaAtiva = resolvedSearchParams.categoria || 'Todas'
-  const linhaAtiva = resolvedSearchParams.linha || 'Todas'
+type PageProps = { searchParams: Promise<CatalogSearchParams> };
 
-  const equipamentos = await getProducts()
-  
-  // Extract unique Categories and Lines dynamically from DB
-  const listaCategorias = Array.from(new Set(equipamentos.map((p: any) => p.categoria || p.subcategory))).filter(Boolean) as string[]
-  const listaLinhas = Array.from(new Set(equipamentos.map((p: any) => p.linha || p.category))).filter(Boolean) as string[]
+const title = 'Equipamentos Profissionais para Academias';
+const description = 'Explore o catálogo Macsport de musculação, cardio, estações, acessórios e peso livre.';
 
-  // Filtra de acordo com a URL (Categoria e Linha)
-  const produtosFiltrados = equipamentos.filter((p: any) => {
-    const catDb = (p.categoria || p.subcategory || '').toLowerCase()
-    const linhaDb = (p.linha || p.category || '').toLowerCase()
-    
-    const matchCat = categoriaAtiva === 'Todas' || catDb === categoriaAtiva.toLowerCase()
-    const matchLinha = linhaAtiva === 'Todas' || linhaDb === linhaAtiva.toLowerCase()
-    
-    return matchCat && matchLinha
-  })
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const query = readCatalogQuery(await searchParams);
+  const canonical = catalogHref(query);
+  const filtered = Boolean(query.busca || query.categoria || query.linha);
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: { title, description, url: canonical },
+    ...(filtered ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
+export default async function EquipamentosPage({ searchParams }: PageProps) {
+  const query = readCatalogQuery(await searchParams);
+  const result = getCatalogPage(await getProducts(), query);
+  if (result.page !== query.pagina) {
+    redirect(catalogHref({ ...query, pagina: result.page }));
+  }
+  const filtersActive = Boolean(query.categoria || query.linha);
+  const controlClass = 'min-h-12 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus-visible:border-macsport focus-visible:outline-none';
+  const paginationClass = 'inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-border bg-card-bg px-3.5 py-2 text-sm font-semibold text-foreground hover:border-macsport focus-visible:outline-2 focus-visible:outline-macsport';
 
   return (
-    <main className="min-h-screen bg-background text-foreground pb-16">
-      {/* Header Section */}
-      <section className="bg-[#111] pt-32 pb-48 px-4 md:px-8 lg:px-16 relative overflow-hidden">
-        {/* Subtle background decoration */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#F5C400] opacity-5 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/4 pointer-events-none"></div>
-        <div className="max-w-7xl mx-auto relative z-10">
-          {/* Breadcrumb */}
-          <div className="flex items-center text-sm font-medium mb-8 text-gray-400">
-            <Link href="/" className="hover:text-white flex items-center gap-1 transition-colors">
-              &lt; Home
-            </Link>
-            <span className="mx-2">/</span>
-            <span className="text-[#F5C400] font-bold">Equipamentos</span>
-          </div>
-
-          <h1 className="text-5xl md:text-6xl font-bold mb-4 text-white">
-            Equipamentos
-          </h1>
-          <p className="text-xl text-gray-300 font-medium max-w-3xl">
-            Soluções de <span className="text-[#F5C400]">musculação, cardio, estações e peso livre</span> para diferentes ambientes.
+    <div className="min-h-screen bg-background pb-16 text-foreground">
+      <section className="bg-[#111] px-4 pb-16 pt-12 text-white md:px-8 md:pb-20 md:pt-16">
+        <div className="mx-auto max-w-7xl">
+          <nav aria-label="Caminho da página" className="mb-5 flex items-center gap-2 text-sm text-gray-300">
+            <Link href="/" className="hover:text-white">Início</Link>
+            <span aria-hidden>/</span>
+            <span aria-current="page" className="font-semibold text-macsport">Equipamentos</span>
+          </nav>
+          <h1 className="mb-3 text-4xl font-bold sm:text-5xl md:text-6xl">Equipamentos</h1>
+          <p className="max-w-2xl text-base text-gray-300 md:text-lg">
+            Encontre equipamentos de musculação, cardio, estações, peso livre e acessórios.
           </p>
         </div>
       </section>
 
-      {/* Main Content overlapping */}
-      <section className="px-4 md:px-8 lg:px-16 -mt-32 relative z-10 mb-20">
-        <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar Filtros */}
-          <aside className="w-full lg:w-1/4">
-            <div className="bg-card-bg p-4 md:p-6 rounded-[2rem] sticky top-28 border border-border z-10">
-              {/* Filtro: Categoria */}
-              <div className="flex items-center gap-2 mb-4 lg:mb-6 text-lg font-semibold">
-                <Filter className="text-[#F5C400]" size={20} />
-                <span>Categorias</span>
-              </div>
-              <ul className="flex flex-row overflow-x-auto hide-scrollbar gap-2 lg:flex-col lg:space-y-2 lg:overflow-y-auto lg:max-h-[140px] custom-scrollbar pr-2 pb-4 lg:pb-0 mb-6 lg:mb-8">
-                <li className="flex-shrink-0">
-                  <Link 
-                    href={`/equipamentos?categoria=Todas${linhaAtiva !== 'Todas' ? `&linha=${encodeURIComponent(linhaAtiva)}` : ''}`}
-                    className={`block w-full text-center lg:text-left px-5 py-2 lg:py-2.5 rounded-[2rem] transition-colors font-medium whitespace-nowrap ${
-                      categoriaAtiva === 'Todas' 
-                        ? 'bg-[#F5C400] text-black font-bold border border-[#F5C400]' 
-                        : 'bg-background lg:bg-transparent text-text-muted hover:bg-[#F5C400]/20 hover:text-foreground border border-border lg:border-transparent'
-                    }`}
-                  >
-                    Todas
-                  </Link>
-                </li>
-                {listaCategorias.map((cat, idx) => (
-                  <li key={idx} className="flex-shrink-0">
-                    <Link 
-                      href={`/equipamentos?categoria=${encodeURIComponent(cat)}${linhaAtiva !== 'Todas' ? `&linha=${encodeURIComponent(linhaAtiva)}` : ''}`}
-                      className={`block w-full text-center lg:text-left px-5 py-2 lg:py-2.5 rounded-[2rem] transition-colors font-medium whitespace-nowrap ${
-                        categoriaAtiva.toLowerCase() === cat.toLowerCase() 
-                          ? 'bg-[#F5C400] text-black font-bold border border-[#F5C400]' 
-                          : 'bg-background lg:bg-transparent text-text-muted hover:bg-[#F5C400]/20 hover:text-foreground border border-border lg:border-transparent'
-                      }`}
-                    >
-                      {cat}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-
-              {/* Filtro: Linha */}
-              <div className="flex items-center gap-2 mb-4 lg:mb-6 text-lg font-semibold">
-                <Filter className="text-[#F5C400]" size={20} />
-                <span>Linhas</span>
-              </div>
-              <ul className="flex flex-row overflow-x-auto hide-scrollbar gap-2 lg:flex-col lg:space-y-2 lg:overflow-y-auto lg:max-h-[140px] custom-scrollbar pr-2 pb-2 lg:pb-0">
-                <li className="flex-shrink-0">
-                  <Link 
-                    href={`/equipamentos?linha=Todas${categoriaAtiva !== 'Todas' ? `&categoria=${encodeURIComponent(categoriaAtiva)}` : ''}`}
-                    className={`block w-full text-center lg:text-left px-5 py-2 lg:py-2.5 rounded-[2rem] transition-colors font-medium whitespace-nowrap ${
-                      linhaAtiva === 'Todas' 
-                        ? 'bg-[#F5C400] text-black font-bold border border-[#F5C400]' 
-                        : 'bg-background lg:bg-transparent text-text-muted hover:bg-[#F5C400]/20 hover:text-foreground border border-border lg:border-transparent'
-                    }`}
-                  >
-                    Todas
-                  </Link>
-                </li>
-                {listaLinhas.map((lin, idx) => (
-                  <li key={idx} className="flex-shrink-0">
-                    <Link 
-                      href={`/equipamentos?linha=${encodeURIComponent(lin)}${categoriaAtiva !== 'Todas' ? `&categoria=${encodeURIComponent(categoriaAtiva)}` : ''}`}
-                      className={`block w-full text-center lg:text-left px-5 py-2 lg:py-2.5 rounded-[2rem] transition-colors font-medium whitespace-nowrap ${
-                        linhaAtiva.toLowerCase() === lin.toLowerCase() 
-                          ? 'bg-[#F5C400] text-black font-bold border border-[#F5C400]' 
-                          : 'bg-background lg:bg-transparent text-text-muted hover:bg-[#F5C400]/20 hover:text-foreground border border-border lg:border-transparent'
-                      }`}
-                    >
-                      {lin}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+      <section className="relative mx-auto -mt-8 mb-16 max-w-7xl px-4 md:px-8">
+        <Form
+          key={catalogHref({ ...query, pagina: 1 })}
+          action="/equipamentos"
+          prefetch={false}
+          role="search"
+          aria-label="Buscar equipamentos"
+          className="rounded-[1.5rem] border border-border bg-card-bg p-3 md:rounded-[2rem] md:p-5"
+        >
+          <label htmlFor="catalog-search" className="sr-only">Nome ou código do equipamento</label>
+          <div className="flex items-stretch gap-2 sm:gap-3">
+            <div className="relative min-w-0 flex-1">
+              <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted" />
+              <input
+                id="catalog-search"
+                name="busca"
+                type="search"
+                defaultValue={query.busca}
+                maxLength={CATALOG_TERM_LIMIT}
+                placeholder="Busque por nome ou código"
+                className={controlClass + ' pl-10'}
+              />
             </div>
-          </aside>
-
-          {/* Grid de Produtos */}
-          <div className="w-full lg:w-3/4">
-            <EquipamentosGrid produtosFiltrados={produtosFiltrados} />
+            <button type="submit" className="rounded-xl bg-macsport px-4 text-sm font-bold text-black hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-macsport md:px-7">
+              Buscar
+            </button>
           </div>
+
+          <details open={filtersActive || undefined} className="group mt-3 border-t border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+              <SlidersHorizontal aria-hidden className="h-4 w-4 text-text-muted" />
+              Filtros{filtersActive && ' aplicados'}
+              <ChevronDown aria-hidden className="ml-auto h-4 w-4 text-text-muted group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-3 pb-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+              <label className="grid gap-1 text-sm font-medium text-text-muted">
+                Categoria
+                <select name="categoria" defaultValue={result.selectedCategory} className={controlClass}>
+                  <option value="">Todas as categorias</option>
+                  {result.categories.map(category => <option key={category}>{category}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1 text-sm font-medium text-text-muted">
+                Linha
+                <select name="linha" defaultValue={result.selectedLine} className={controlClass}>
+                  <option value="">Todas as linhas</option>
+                  {result.lines.map(line => <option key={line}>{line}</option>)}
+                </select>
+              </label>
+              <button type="submit" className="min-h-12 rounded-xl border border-border px-4 text-sm font-bold text-foreground hover:border-macsport focus-visible:outline-2 focus-visible:outline-macsport">
+                Aplicar filtros
+              </button>
+            </div>
+          </details>
+        </Form>
+
+        <div className="my-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold" id="catalog-results">
+            {result.total.toLocaleString('pt-BR')} {result.total === 1 ? 'equipamento' : 'equipamentos'}
+          </h2>
+          {(filtersActive || query.busca) && (
+            <Link href="/equipamentos" className="text-sm font-semibold underline underline-offset-4 hover:text-text-muted">
+              Limpar busca e filtros
+            </Link>
+          )}
         </div>
-        </div>
+
+        {result.products.length > 0 ? (
+          <EquipamentosGrid products={result.products} />
+        ) : (
+          <p className="rounded-[1.5rem] border border-border bg-card-bg p-8 text-center text-text-muted">
+            Nenhum equipamento encontrado. Tente outro nome ou código, ou ajuste os filtros.
+          </p>
+        )}
+
+        {result.pages > 1 && (
+          <nav aria-label="Paginação dos equipamentos" className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <div>
+              {result.page > 1 && (
+                <Link href={catalogHref({ ...query, pagina: result.page - 1 })} prefetch={false} className={paginationClass}>
+                  <ChevronLeft aria-hidden size={16} />
+                  Anterior
+                </Link>
+              )}
+            </div>
+            <p className="text-center text-sm text-text-muted">Página {result.page} de {result.pages}</p>
+            <div className="justify-self-end">
+              {result.page < result.pages && (
+                <Link href={catalogHref({ ...query, pagina: result.page + 1 })} prefetch={false} className={paginationClass}>
+                  Próxima
+                  <ChevronRight aria-hidden size={16} />
+                </Link>
+              )}
+            </div>
+          </nav>
+        )}
       </section>
 
       <WhatsAppBanner />
-    </main>
-  )
+    </div>
+  );
 }

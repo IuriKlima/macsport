@@ -19,12 +19,14 @@ export async function verifyTurnstile(token: string | undefined | null, request:
     const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `secret=${secret}&response=${token}`,
+      body: new URLSearchParams({ secret, response: token }),
+      signal: AbortSignal.timeout(10_000),
     });
 
+    if (!verify.ok) return false;
     const verifyJson = await verify.json();
-    return !!verifyJson.success;
-  } catch (error) {
+    return verifyJson.success === true;
+  } catch {
     return false;
   }
 }

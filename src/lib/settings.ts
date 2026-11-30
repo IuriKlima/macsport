@@ -1,7 +1,7 @@
 import { db } from './firebase';
 import { doc, getDoc } from 'firebase/firestore';
 
-const defaultSettings = {
+export const defaultSettings = {
   emailContato: "contato@macsport.com.br",
   telefoneContato: "11975297371",
   endereco: "Av. Sen. Teotônio Vilela, 8500 - Jardim Casa Grande, São Paulo - SP, 04868-002",
@@ -15,28 +15,28 @@ const defaultSettings = {
 // Cache de configurações (5 minutos)
 let cachedSettings: typeof defaultSettings | null = null;
 let settingsCacheTimestamp = 0;
+let settingsRequest: Promise<typeof defaultSettings> | null = null;
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
 
-export async function getSettings() {
-  const now = Date.now();
-  
-  if (cachedSettings && (now - settingsCacheTimestamp) < CACHE_DURATION) {
-    return cachedSettings;
-  }
-
+async function readSettings() {
   try {
     const docRef = doc(db, "configuracoes", "geral");
     const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      const merged = { ...defaultSettings, ...docSnap.data() };
-      cachedSettings = merged;
-      settingsCacheTimestamp = now;
-      return merged;
-    }
+    cachedSettings = docSnap.exists() ? { ...defaultSettings, ...docSnap.data() } : defaultSettings;
+    settingsCacheTimestamp = Date.now();
+    return cachedSettings;
   } catch (err) {
     console.error("Erro ao buscar configurações:", err);
-    if (cachedSettings) return cachedSettings;
+    return cachedSettings ?? defaultSettings;
   }
+}
 
-  return defaultSettings;
+export async function getSettings() {
+  if (cachedSettings && Date.now() - settingsCacheTimestamp < CACHE_DURATION) {
+    return cachedSettings;
+  }
+  settingsRequest ??= readSettings().finally(() => {
+    settingsRequest = null;
+  });
+  return settingsRequest;
 }
