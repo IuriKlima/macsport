@@ -1,78 +1,134 @@
 import { NextResponse } from 'next/server';
+import nodemailer from 'nodemailer';
 import { z } from 'zod';
-import { formsDb, formsStorage } from '@/lib/firebase-forms';
-import { FieldValue } from 'firebase-admin/firestore';
 import { verifyTurnstile } from '@/lib/turnstile';
 
+export const runtime = 'nodejs';
+
+const maxFileSize = 5 * 1024 * 1024;
+const maxRequestSize = maxFileSize + 64 * 1024;
+const headers = { 'Cache-Control': 'no-store' };
+const invalidFields = 'Confira os dados da candidatura e tente novamente.';
+const fileTooLarge = 'O currículo deve ter até 5 MB.';
+const deliveryFailed = 'Houve um erro no envio por e-mail. Tente novamente mais tarde.';
+
 const curriculoSchema = z.object({
-  nome: z.string().min(1),
-  email: z.string().email(),
-  telefone: z.string().min(1),
-  linkedin: z.string().optional(),
-  mensagem: z.string().optional(),
-  token: z.string(),
+  nome: z.string().trim().min(1).max(160),
+  email: z.string().trim().email().max(254),
+  telefone: z.string().trim().min(1).max(80),
+  linkedin: z.string().trim().max(1000).optional(),
+  mensagem: z.string().trim().max(8000).optional(),
+  token: z.string().min(1).max(2048),
 }).strict();
 
+const smtpSchema = z.object({
+  SMTP_HOST: z.string().trim().min(1),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_USER: z.string().min(1),
+  SMTP_PASS: z.string().min(1),
+  SMTP_FROM: z.email(),
+  CURRICULOS_EMAIL_DESTINO: z.email().default('contato@macsport.com.br'),
+});
+
+function errorResponse(error: string, status: number) {
+  return NextResponse.json({ error }, { status, headers });
+}
+
 export async function POST(request: Request) {
-  try {
-    const contentLength = Number(request.headers.get('content-length') || 0);
-    if (contentLength > 5 * 1024 * 1024) { // 5MB limit
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-    }
+  if (Number(request.headers.get('content-length')) > maxRequestSize) {
+    return errorResponse(fileTooLarge, 413);
+  }
+  if (!request.body) {
+    return errorResponse(invalidFields, 400);
+  }
 
-    const formData = await request.formData();
-    const data: Record<string, any> = {};
-    let file: File | null = null;
-
-    for (const [key, value] of formData.entries()) {
-      if (key === 'file') {
-        file = value as File;
-      } else {
-        data[key] = value;
+  let bytesRead = 0;
+  const body = request.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      bytesRead += chunk.byteLength;
+      if (bytesRead > maxRequestSize) {
+        controller.error(new Error('Limite do formulário excedido.'));
+        return;
       }
+      controller.enqueue(chunk);
+    },
+  }));
+
+  let formData: FormData;
+  try {
+    formData = await new Response(body, { headers: request.headers }).formData();
+  } catch {
+    if (bytesRead > maxRequestSize) {
+      return errorResponse(fileTooLarge, 413);
     }
+    return errorResponse(invalidFields, 400);
+  }
 
-    const parsed = curriculoSchema.safeParse(data);
-    if (!parsed.success) {
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  const { file, ...fields } = Object.fromEntries(formData);
+  const parsed = curriculoSchema.safeParse(fields);
+  if (!parsed.success) {
+    return errorResponse(invalidFields, 400);
+  }
+
+  if (file !== undefined) {
+    if (!(file instanceof File) || file.size === 0 || !/\.(pdf|docx?)$/i.test(file.name)) {
+      return errorResponse('Selecione um currículo em PDF ou Word.', 400);
     }
-
-    const isValidTurnstile = await verifyTurnstile(parsed.data.token, request);
-    if (!isValidTurnstile) {
-      return NextResponse.json({ error: 'Bad Request' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    if (file.size > maxFileSize) {
+      return errorResponse(fileTooLarge, 413);
     }
+  }
 
-    if (!formsDb || !formsStorage) {
-      return NextResponse.json({ error: 'Internal Server Error' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
-    }
+  const { nome, email, telefone, linkedin, mensagem, token } = parsed.data;
+  if (!(await verifyTurnstile(token, request))) {
+    return errorResponse('A verificação de segurança falhou. Tente novamente.', 400);
+  }
 
-    let curriculo_url = '';
+  const smtp = smtpSchema.safeParse(process.env);
+  if (!smtp.success) {
+    console.error('Configuração SMTP inválida para envio de currículos.', smtp.error.issues.map(issue => issue.path[0]));
+    return errorResponse('O envio de currículos está temporariamente indisponível.', 503);
+  }
 
-    if (file && file.size > 0) {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const bucket = formsStorage.bucket(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
-      const filename = `curriculos/${Date.now()}_${file.name}`;
-      const fileRef = bucket.file(filename);
-      
-      await fileRef.save(buffer, {
-        metadata: { contentType: file.type },
-        public: true,
-      });
-
-      curriculo_url = `https://storage.googleapis.com/${bucket.name}/${filename}`;
-    }
-
-    const { token, ...curriculoData } = parsed.data;
-
-    await formsDb.collection('curriculos').add({
-      ...curriculoData,
-      curriculo_url,
-      status: 'Novo',
-      data: FieldValue.serverTimestamp(),
+  try {
+    const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, CURRICULOS_EMAIL_DESTINO } = smtp.data;
+    const transport = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      secure: SMTP_PORT === 465,
+      requireTLS: SMTP_PORT !== 465,
+      auth: { user: SMTP_USER, pass: SMTP_PASS },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+      disableFileAccess: true,
+      disableUrlAccess: true,
     });
 
-    return NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } });
+    const text = [
+      'Nome\n' + nome,
+      'E-mail\n' + email,
+      'Telefone / WhatsApp\n' + telefone,
+      ...(linkedin ? ['LinkedIn\n' + linkedin] : []),
+      ...(mensagem ? ['Mensagem\n' + mensagem] : []),
+    ].join('\n\n');
+
+    const result = await transport.sendMail({
+      from: SMTP_FROM,
+      to: CURRICULOS_EMAIL_DESTINO,
+      replyTo: email,
+      subject: 'Nova candidatura pelo site da Macsport',
+      text,
+      attachments: file ? [{ filename: file.name, content: Buffer.from(await file.arrayBuffer()) }] : [],
+    });
+    if (result.accepted.length === 0) {
+      return errorResponse(deliveryFailed, 502);
+    }
+
+    return NextResponse.json({ success: true }, { headers });
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
+    const code = error instanceof Error && 'code' in error ? error.code : 'UNKNOWN';
+    console.error('Falha no envio de currículo por SMTP.', code);
+    return errorResponse(deliveryFailed, 502);
   }
 }

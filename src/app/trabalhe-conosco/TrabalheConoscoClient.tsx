@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Briefcase, Send, CheckCircle, Upload } from "lucide-react";
+import { Send, CheckCircle, Upload } from "lucide-react";
 import Link from 'next/link';
+import CurriculoTurnstile from './CurriculoTurnstile';
 
-export default function TrabalheConoscoClient() {
+const sendError = "Houve um erro ao enviar sua candidatura. Tente novamente mais tarde.";
+
+export default function TrabalheConoscoClient({ siteKey }: { siteKey?: string }) {
   const [formData, setFormData] = useState({
     nome: "",
     email: "",
@@ -16,6 +19,8 @@ export default function TrabalheConoscoClient() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
+  const [token, setToken] = useState("");
+  const [verificationAttempt, setVerificationAttempt] = useState(0);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -23,13 +28,13 @@ export default function TrabalheConoscoClient() {
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
-    }
+    setFile(e.target.files?.[0] ?? null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || !token) return;
+
     setLoading(true);
     setError("");
 
@@ -40,6 +45,7 @@ export default function TrabalheConoscoClient() {
       data.append('telefone', formData.telefone);
       data.append('linkedin', formData.linkedin);
       data.append('mensagem', formData.mensagem);
+      data.append('token', token);
       if (file) {
         data.append('file', file);
       }
@@ -49,15 +55,20 @@ export default function TrabalheConoscoClient() {
         body: data,
       });
 
-      if (!res.ok) throw new Error('Falha na API');
+      if (!res.ok) {
+        const result: { error?: unknown } | null = await res.json().catch(() => null);
+        setError(typeof result?.error === "string" ? result.error : sendError);
+        return;
+      }
 
       setSuccess(true);
       setFormData({ nome: "", email: "", telefone: "", linkedin: "", mensagem: "" });
       setFile(null);
-    } catch (err: any) {
-      console.error(err);
-      setError("Houve um erro ao enviar seu perfil. Tente novamente mais tarde.");
+    } catch {
+      setError(sendError);
     } finally {
+      setToken("");
+      setVerificationAttempt((attempt) => attempt + 1);
       setLoading(false);
     }
   };
@@ -96,8 +107,8 @@ export default function TrabalheConoscoClient() {
               <CheckCircle size={64} className="text-green-500 mx-auto mb-6" />
               <h2 className="text-2xl font-bold text-foreground mb-4">Perfil Enviado com Sucesso!</h2>
               <p className="text-text-muted">
-                Agradecemos o seu interesse em fazer parte da Macsport. 
-                Seu perfil foi salvo em nosso banco de talentos e entraremos em contato caso haja compatibilidade com novas vagas.
+                Sua candidatura foi encaminhada à equipe da Macsport.
+                Entraremos em contato caso seu perfil seja compatível com uma oportunidade.
               </p>
               <button 
                 onClick={() => setSuccess(false)}
@@ -109,7 +120,7 @@ export default function TrabalheConoscoClient() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
-                <div className="bg-red-500/10 border border-red-500 text-red-500 p-4 rounded text-sm text-center font-medium">
+                <div role="alert" className="bg-red-500/10 border border-red-500 text-red-500 p-4 rounded text-sm text-center font-medium">
                   {error}
                 </div>
               )}
@@ -121,6 +132,7 @@ export default function TrabalheConoscoClient() {
                     required
                     type="text"
                     name="nome"
+                    maxLength={160}
                     value={formData.nome}
                     onChange={handleChange}
                     className="w-full bg-background border border-gray-700 rounded px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-foreground"
@@ -133,6 +145,7 @@ export default function TrabalheConoscoClient() {
                     required
                     type="email"
                     name="email"
+                    maxLength={254}
                     value={formData.email}
                     onChange={handleChange}
                     className="w-full bg-background border border-gray-700 rounded px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-foreground"
@@ -148,6 +161,7 @@ export default function TrabalheConoscoClient() {
                     required
                     type="tel"
                     name="telefone"
+                    maxLength={80}
                     value={formData.telefone}
                     onChange={handleChange}
                     className="w-full bg-background border border-gray-700 rounded px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-foreground"
@@ -159,6 +173,7 @@ export default function TrabalheConoscoClient() {
                   <input
                     type="url"
                     name="linkedin"
+                    maxLength={1000}
                     value={formData.linkedin}
                     onChange={handleChange}
                     className="w-full bg-background border border-gray-700 rounded px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-foreground"
@@ -171,6 +186,7 @@ export default function TrabalheConoscoClient() {
                 <label className="block text-sm font-medium text-gray-400 mb-1">Resumo das suas experiências / Mensagem</label>
                 <textarea
                   name="mensagem"
+                  maxLength={8000}
                   value={formData.mensagem}
                   onChange={handleChange}
                   rows={5}
@@ -180,7 +196,7 @@ export default function TrabalheConoscoClient() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Anexar Currículo (PDF ou Word)</label>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Anexar currículo (PDF ou Word, até 5 MB)</label>
                 <div className="relative">
                   <input
                     type="file"
@@ -197,15 +213,27 @@ export default function TrabalheConoscoClient() {
                     {file ? (
                       <span className="text-foreground font-medium truncate">{file.name}</span>
                     ) : (
-                      <span>Clique para selecionar ou arraste o arquivo aqui</span>
+                      <span>Clique para selecionar o arquivo</span>
                     )}
                   </label>
                 </div>
               </div>
 
+              {siteKey ? (
+                <CurriculoTurnstile
+                  key={verificationAttempt}
+                  siteKey={siteKey}
+                  onTokenChange={setToken}
+                />
+              ) : (
+                <p role="status" className="text-sm text-red-500">
+                  O envio de currículos está temporariamente indisponível.
+                </p>
+              )}
+
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !token}
                 className="w-full bg-[#F5C400] text-black font-bold text-lg py-4 rounded-[2rem] hover:bg-yellow-500 transition-colors flex items-center justify-center gap-2 mt-4 disabled:opacity-70"
               >
                 {loading ? "Enviando..." : (

@@ -1,5 +1,26 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Currículos por e-mail no EasyPanel
+
+Adicione as variáveis abaixo em **Environment** no serviço do site e faça o deploy. O exemplo usa o serviço Email Locaweb.
+
+```dotenv
+SMTP_HOST=email-ssl.com.br
+SMTP_PORT=465
+SMTP_USER=contato@macsport.com.br
+SMTP_PASS=senha_da_caixa_locaweb
+SMTP_FROM=contato@macsport.com.br
+CURRICULOS_EMAIL_DESTINO=contato@macsport.com.br
+TURNSTILE_SITE_KEY=chave_publica_do_widget
+TURNSTILE_SECRET_KEY=chave_secreta_do_widget
+```
+
+Use o mesmo endereço da caixa da Locaweb em `SMTP_USER` e `SMTP_FROM`. Informe a senha da caixa em `SMTP_PASS` no EasyPanel. O endereço padrão que recebe as candidaturas é `contato@macsport.com.br`.
+
+O widget do Cloudflare Turnstile deve autorizar o domínio público da página. A chave pública e a secreta devem pertencer ao mesmo widget.
+
+O e-mail inclui os dados do formulário e o PDF ou Word anexado de até 5 MB. Ao responder à mensagem, o endereço do candidato aparece como destinatário. O envio funciona de forma independente do banco de dados.
+
 ## Getting Started
 
 First, run the development server:
