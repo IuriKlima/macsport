@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getFormSmtpSettings, sendFormMail } from '@/lib/form-mail';
-import { verifyTurnstile } from '@/lib/turnstile';
+import { formProtectionFields, limitFormSubmissions } from '@/lib/form-protection';
 
 export const runtime = 'nodejs';
 
@@ -18,7 +18,7 @@ const curriculoSchema = z.object({
   telefone: z.string().trim().min(1).max(80),
   linkedin: z.string().trim().max(1000).optional(),
   mensagem: z.string().trim().max(8000).optional(),
-  token: z.string().min(1).max(2048),
+  ...formProtectionFields,
 }).strict();
 
 function errorResponse(error: string, status: number) {
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
   const { file, ...fields } = Object.fromEntries(formData);
   const parsed = curriculoSchema.safeParse(fields);
-  if (!parsed.success) {
+  if (!parsed.success || parsed.data.website) {
     return errorResponse(invalidFields, 400);
   }
 
@@ -70,16 +70,15 @@ export async function POST(request: Request) {
     }
   }
 
-  const { nome, email, telefone, linkedin, mensagem, token } = parsed.data;
-  if (!(await verifyTurnstile(token, request))) {
-    return errorResponse('A verificação de segurança falhou. Tente novamente.', 400);
-  }
-
   const smtp = getFormSmtpSettings('CURRICULOS_EMAIL_DESTINO');
   if (!smtp) {
     return errorResponse('O envio de currículos está temporariamente indisponível.', 503);
   }
 
+  const rateLimit = limitFormSubmissions(request);
+  if (rateLimit) return rateLimit;
+
+  const { nome, email, telefone, linkedin, mensagem } = parsed.data;
   try {
     const text = [
       'Nome\n' + nome,

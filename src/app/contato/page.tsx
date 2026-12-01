@@ -1,6 +1,5 @@
 import { Mail, MapPin, Phone } from 'lucide-react'
 import type { Metadata } from 'next'
-import { connection } from 'next/server'
 import { WhatsAppBanner } from '@/components/WhatsAppBanner'
 import ContatoForm from './ContatoForm'
 
@@ -15,10 +14,7 @@ export const metadata: Metadata = {
 
 import Link from 'next/link'
 
-export default async function ContatoPage() {
-  await connection()
-  const siteKey = process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
-
+export default function ContatoPage() {
   return (
     <main className="min-h-screen bg-background text-foreground pb-16">
       {/* Header Section */}
@@ -51,7 +47,7 @@ export default async function ContatoPage() {
           <div className="flex flex-col lg:flex-row gap-12">
           {/* Form */}
           <div className="w-full lg:w-2/3 bg-card-bg p-8 md:p-10 rounded-[2rem] border border-border shadow-2xl">
-            <ContatoForm siteKey={siteKey} />
+            <ContatoForm />
           </div>
 
           {/* Contact Info */}

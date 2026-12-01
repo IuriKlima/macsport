@@ -2,15 +2,16 @@
 
 import type { FormEvent } from 'react';
 import {
-  CommercialFormChallenge, CommercialFormConfirmation, CommercialFormError, useCommercialForm,
+  CommercialFormConfirmation, CommercialFormError, useCommercialForm,
 } from '@/components/CommercialForm';
+import FormHoneypot from '@/components/FormHoneypot';
 import { assuntosContato, limitesFormulario } from '@/lib/commercial-form-options';
 
 const fieldClass = 'w-full bg-background border border-border rounded-[2rem] px-4 py-3 text-foreground focus:outline-none focus:border-[#F5C400] transition-colors';
 const labelClass = 'text-sm font-medium text-text-muted';
 
-export default function ContatoForm({ siteKey }: { siteKey?: string }) {
-  const { pending, success, error, submit, reset, token, setToken, verificationAttempt } = useCommercialForm('contato');
+export default function ContatoForm() {
+  const { pending, success, error, submit, reset } = useCommercialForm('contato');
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,9 +70,9 @@ export default function ContatoForm({ siteKey }: { siteKey?: string }) {
         </div>
       </fieldset>
 
-      <CommercialFormChallenge siteKey={siteKey} attempt={verificationAttempt} onTokenChange={setToken} />
+      <FormHoneypot />
 
-      <button type="submit" disabled={pending || !token} className="w-full rounded-[2rem] bg-[#F5C400] py-4 text-lg font-bold text-black transition-colors hover:bg-yellow-500 disabled:opacity-70">
+      <button type="submit" disabled={pending} className="w-full rounded-[2rem] bg-[#F5C400] py-4 text-lg font-bold text-black transition-colors hover:bg-yellow-500 disabled:opacity-70">
         {pending ? 'Enviando...' : 'Enviar mensagem'}
       </button>
     </form>

@@ -4,15 +4,16 @@ import type { FormEvent } from 'react';
 import { Send, CheckCircle, TrendingUp, ShieldCheck, Settings } from "lucide-react";
 import Image from 'next/image';
 import {
-  CommercialFormChallenge, CommercialFormConfirmation, CommercialFormError, useCommercialForm,
+  CommercialFormConfirmation, CommercialFormError, useCommercialForm,
 } from '@/components/CommercialForm';
+import FormHoneypot from '@/components/FormHoneypot';
 import { estadosBrasil, limitesFormulario } from '@/lib/commercial-form-options';
 
 const fieldClass = 'w-full bg-background border border-border rounded-xl px-4 py-3 outline-none focus:border-[#F5C400] transition-colors text-foreground';
 const labelClass = 'block text-sm font-medium text-text-muted mb-1';
 
-export default function SejaRevendaClient({ siteKey }: { siteKey?: string }) {
-  const { pending, success, error, submit, reset, token, setToken, verificationAttempt } = useCommercialForm('revenda');
+export default function SejaRevendaClient() {
+  const { pending, success, error, submit, reset } = useCommercialForm('revenda');
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,10 +169,10 @@ export default function SejaRevendaClient({ siteKey }: { siteKey?: string }) {
               </div>
               </fieldset>
 
-              <CommercialFormChallenge siteKey={siteKey} attempt={verificationAttempt} onTokenChange={setToken} />
+              <FormHoneypot />
 
               <div className="pt-6">
-                <button type="submit" disabled={pending || !token} className="w-full bg-[#F5C400] text-black font-black text-xl py-5 rounded-[2rem] hover:bg-yellow-500 transition-colors flex items-center justify-center gap-3 disabled:opacity-70 shadow-lg shadow-[#F5C400]/20">
+                <button type="submit" disabled={pending} className="w-full bg-[#F5C400] text-black font-black text-xl py-5 rounded-[2rem] hover:bg-yellow-500 transition-colors flex items-center justify-center gap-3 disabled:opacity-70 shadow-lg shadow-[#F5C400]/20">
                   {pending ? "Enviando..." : (
                     <>
                       <Send size={24} aria-hidden="true" />

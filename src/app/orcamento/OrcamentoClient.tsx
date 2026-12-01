@@ -5,8 +5,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Trash2, Plus, Minus, ArrowLeft } from 'lucide-react';
 import {
-  CommercialFormChallenge, CommercialFormConfirmation, CommercialFormError, useCommercialForm,
+  CommercialFormConfirmation, CommercialFormError, useCommercialForm,
 } from '@/components/CommercialForm';
+import FormHoneypot from '@/components/FormHoneypot';
 import { trackWebsiteEvent } from '@/lib/analytics';
 import { estadosBrasil, etapasOrcamento, limitesFormulario, perfisOrcamento } from '@/lib/commercial-form-options';
 import { useCartStore } from '@/store/cartStore';
@@ -16,16 +17,16 @@ const labelClass = 'block text-sm font-medium text-text-muted mb-1';
 const whatsappMessage = 'Olá! Enviei uma solicitação de orçamento pelo site da Macsport e gostaria de acompanhá-la.';
 const whatsappLink = 'https://wa.me/5511975297371?text=' + encodeURIComponent(whatsappMessage);
 
-export default function OrcamentoClient({ siteKey }: { siteKey?: string }) {
+export default function OrcamentoClient() {
   const { items, updateQuantity, removeItem, clearCart } = useCartStore();
-  const { pending, success, error, submit, reset, token, setToken, verificationAttempt } = useCommercialForm('orcamento');
+  const { pending, success, error, submit, reset } = useCommercialForm('orcamento');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const cliente = Object.fromEntries(new FormData(event.currentTarget));
+    const { website, ...cliente } = Object.fromEntries(new FormData(event.currentTarget));
     const itens = items.map(({ id, name, category, quantity }) => ({ id, name, category, quantity }));
 
-    if (await submit({ cliente, itens })) {
+    if (await submit({ cliente, itens, website })) {
       if (useCartStore.getState().items === items) clearCart();
       trackWebsiteEvent('orcamento_recebido');
     }
@@ -207,9 +208,9 @@ export default function OrcamentoClient({ siteKey }: { siteKey?: string }) {
                     </div>
                   </fieldset>
 
-                  <CommercialFormChallenge siteKey={siteKey} attempt={verificationAttempt} onTokenChange={setToken} />
+                  <FormHoneypot />
 
-                  <button type="submit" disabled={pending || !token} className="w-full bg-[#F5C400] hover:bg-yellow-500 text-black font-bold py-4 rounded-[2rem] transition-colors mt-6 text-lg disabled:opacity-70">
+                  <button type="submit" disabled={pending} className="w-full bg-[#F5C400] hover:bg-yellow-500 text-black font-bold py-4 rounded-[2rem] transition-colors mt-6 text-lg disabled:opacity-70">
                     {pending ? 'Enviando...' : 'Enviar orçamento'}
                   </button>
                 </form>

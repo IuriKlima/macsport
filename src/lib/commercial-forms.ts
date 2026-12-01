@@ -2,7 +2,7 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { estadosBrasil, limitesFormulario } from '@/lib/commercial-form-options';
 import { getFormSmtpSettings, sendFormMail } from '@/lib/form-mail';
-import { verifyTurnstile } from '@/lib/turnstile';
+import { limitFormSubmissions, type FormProtectionFields } from '@/lib/form-protection';
 
 const maxRequestSize = 500 * 1024;
 const headers = { 'Cache-Control': 'no-store' };
@@ -23,7 +23,6 @@ export const camposFormulario = {
   cidade: z.string().trim().min(1).max(limitesFormulario.cidade),
   estado: z.string().trim().toUpperCase().pipe(z.enum(estadosBrasil)),
   mensagem: z.string().trim().max(limitesFormulario.mensagem),
-  token: z.string().trim().min(1).max(2048),
 };
 
 type Lead = {
@@ -65,10 +64,10 @@ async function saveLead({ collection, fields }: Lead) {
   }
 }
 
-export async function handleCommercialForm<T extends { token: string }>(
+export async function handleCommercialForm<T extends FormProtectionFields>(
   request: Request,
   schema: z.ZodType<T>,
-  prepare: (fields: Omit<T, 'token'>) => CommercialSubmission,
+  prepare: (fields: Omit<T, keyof FormProtectionFields>) => CommercialSubmission,
 ) {
   if (Number(request.headers.get('content-length')) > maxRequestSize) {
     return errorResponse(tooLarge, 413);
@@ -95,16 +94,17 @@ export async function handleCommercialForm<T extends { token: string }>(
   }
 
   const parsed = schema.safeParse(fields);
-  if (!parsed.success) return errorResponse(invalidFields, 400);
-
-  const { token, ...validatedFields } = parsed.data;
-  if (!(await verifyTurnstile(token, request))) {
-    return errorResponse('A verificação de segurança falhou. Tente novamente.', 400);
-  }
+  if (!parsed.success || parsed.data.website) return errorResponse(invalidFields, 400);
 
   const smtp = getFormSmtpSettings('COMERCIAL_EMAIL_DESTINO');
   if (!smtp) return errorResponse('O envio está temporariamente indisponível.', 503);
 
+  const rateLimit = limitFormSubmissions(request);
+  if (rateLimit) return rateLimit;
+
+  const validatedFields = { ...parsed.data };
+  delete validatedFields.website;
+  delete validatedFields.token;
   const { lead, ...mail } = prepare(validatedFields);
   try {
     if (!(await sendFormMail(smtp, mail))) return errorResponse(deliveryFailed, 502);

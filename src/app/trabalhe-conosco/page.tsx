@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
 import TrabalheConoscoClient from './TrabalheConoscoClient';
 
 export const metadata: Metadata = {
@@ -11,8 +10,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function TrabalheConoscoPage() {
-  await connection();
-  const siteKey = process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  return <TrabalheConoscoClient siteKey={siteKey} />;
+export default function TrabalheConoscoPage() {
+  return <TrabalheConoscoClient />;
 }

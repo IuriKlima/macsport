@@ -12,13 +12,11 @@ SMTP_PASS=senha_da_caixa_locaweb
 SMTP_FROM=contato@macsport.com.br
 CURRICULOS_EMAIL_DESTINO=contato@macsport.com.br
 COMERCIAL_EMAIL_DESTINO=contato@macsport.com.br
-TURNSTILE_SITE_KEY=chave_publica_do_widget
-TURNSTILE_SECRET_KEY=chave_secreta_do_widget
 ```
 
 Use o mesmo endereço da caixa da Locaweb em `SMTP_USER` e `SMTP_FROM`. Informe a senha da caixa em `SMTP_PASS` no EasyPanel. `CURRICULOS_EMAIL_DESTINO` recebe candidaturas e `COMERCIAL_EMAIL_DESTINO` recebe mensagens de Fale Conosco, solicitações de revenda e pedidos de orçamento. O endereço padrão para ambos é `contato@macsport.com.br`.
 
-O widget do Cloudflare Turnstile deve autorizar o domínio público do site. A chave pública e a secreta devem pertencer ao mesmo widget usado nos formulários.
+Os formulários usam um campo oculto e um limite de envios por minuto como proteção antispam. O limite é aplicado em memória no processo do site.
 
 Os e-mails incluem os dados enviados no formulário. As candidaturas podem incluir um PDF ou Word de até 5 MB. Ao responder à mensagem, o endereço informado no formulário aparece como destinatário. O envio por e-mail funciona de forma independente do banco de dados.
 

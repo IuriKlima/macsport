@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { limitesFormulario } from '@/lib/commercial-form-options';
 import { camposFormulario, formatFormText, handleCommercialForm } from '@/lib/commercial-forms';
+import { formProtectionFields } from '@/lib/form-protection';
 
 export const runtime = 'nodejs';
 
@@ -14,7 +15,7 @@ const revendaSchema = z.strictObject({
   cidade: camposFormulario.cidade,
   estado: camposFormulario.estado,
   mensagem: camposFormulario.mensagem.optional(),
-  token: camposFormulario.token,
+  ...formProtectionFields,
 });
 
 export async function POST(request: Request) {

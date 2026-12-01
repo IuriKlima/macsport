@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { etapasOrcamento, perfisOrcamento } from '@/lib/commercial-form-options';
 import { camposFormulario, formatFormText, handleCommercialForm } from '@/lib/commercial-forms';
+import { formProtectionFields } from '@/lib/form-protection';
 
 export const runtime = 'nodejs';
 
@@ -23,7 +24,7 @@ const orcamentoSchema = z.strictObject({
     mensagem: camposFormulario.mensagem.optional(),
   }),
   itens: z.array(itemSchema),
-  token: camposFormulario.token,
+  ...formProtectionFields,
 });
 
 export async function POST(request: Request) {

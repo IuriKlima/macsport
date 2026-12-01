@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assuntosContato } from '@/lib/commercial-form-options';
 import { camposFormulario, formatFormText, handleCommercialForm } from '@/lib/commercial-forms';
+import { formProtectionFields } from '@/lib/form-protection';
 
 export const runtime = 'nodejs';
 
@@ -13,7 +14,7 @@ const contatoSchema = z.strictObject({
     typeof value === 'string' && Object.hasOwn(assuntosContato, value)
   )),
   mensagem: camposFormulario.mensagem.min(1),
-  token: camposFormulario.token,
+  ...formProtectionFields,
 });
 
 export async function POST(request: Request) {

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Send, CheckCircle, Upload } from "lucide-react";
 import Link from 'next/link';
-import TurnstileWidget from '@/components/TurnstileWidget';
+import FormHoneypot from '@/components/FormHoneypot';
 
 const sendError = "Houve um erro ao enviar sua candidatura. Tente novamente mais tarde.";
 
-export default function TrabalheConoscoClient({ siteKey }: { siteKey?: string }) {
+export default function TrabalheConoscoClient() {
   const [formData, setFormData] = useState({
     nome: "",
     email: "",
@@ -19,8 +19,7 @@ export default function TrabalheConoscoClient({ siteKey }: { siteKey?: string })
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
-  const [token, setToken] = useState("");
-  const [verificationAttempt, setVerificationAttempt] = useState(0);
+  const inFlight = useRef(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -31,32 +30,25 @@ export default function TrabalheConoscoClient({ siteKey }: { siteKey?: string })
     setFile(e.target.files?.[0] ?? null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (loading || !token) return;
+    if (inFlight.current) return;
 
+    const data = new FormData(e.currentTarget);
+    if (file) data.set('file', file);
+
+    inFlight.current = true;
     setLoading(true);
     setError("");
 
     try {
-      const data = new FormData();
-      data.append('nome', formData.nome);
-      data.append('email', formData.email);
-      data.append('telefone', formData.telefone);
-      data.append('linkedin', formData.linkedin);
-      data.append('mensagem', formData.mensagem);
-      data.append('token', token);
-      if (file) {
-        data.append('file', file);
-      }
-
       const res = await fetch('/api/forms/curriculo', {
         method: 'POST',
         body: data,
       });
 
-      if (!res.ok) {
-        const result: { error?: unknown } | null = await res.json().catch(() => null);
+      const result: { success?: unknown; error?: unknown } | null = await res.json().catch(() => null);
+      if (!res.ok || result?.success !== true) {
         setError(typeof result?.error === "string" ? result.error : sendError);
         return;
       }
@@ -67,9 +59,8 @@ export default function TrabalheConoscoClient({ siteKey }: { siteKey?: string })
     } catch {
       setError(sendError);
     } finally {
-      setToken("");
-      setVerificationAttempt((attempt) => attempt + 1);
       setLoading(false);
+      inFlight.current = false;
     }
   };
 
@@ -219,21 +210,11 @@ export default function TrabalheConoscoClient({ siteKey }: { siteKey?: string })
                 </div>
               </div>
 
-              {siteKey ? (
-                <TurnstileWidget
-                  key={verificationAttempt}
-                  siteKey={siteKey}
-                  onTokenChange={setToken}
-                />
-              ) : (
-                <p role="status" className="text-sm text-red-500">
-                  O envio de currículos está temporariamente indisponível.
-                </p>
-              )}
+              <FormHoneypot />
 
               <button
                 type="submit"
-                disabled={loading || !token}
+                disabled={loading}
                 className="w-full bg-[#F5C400] text-black font-bold text-lg py-4 rounded-[2rem] hover:bg-yellow-500 transition-colors flex items-center justify-center gap-2 mt-4 disabled:opacity-70"
               >
                 {loading ? "Enviando..." : (
