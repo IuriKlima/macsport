@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { getProducts } from "@/lib/products";
@@ -40,34 +39,6 @@ export default async function Home() {
 
   return (
     <div className="flex flex-col w-full">
-      <section className="bg-[#111] px-4 py-12 text-white md:px-8 md:py-16">
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-3xl">
-            <h1 className="text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">
-              Equipamentos profissionais para academias
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-gray-300 sm:text-lg">
-              Monte ou renove sua academia com a Macsport. Conheça nossas linhas de fabricação nacional e conte com atendimento direto da fábrica.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                href="/orcamento"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-macsport px-5 font-bold text-black transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-macsport sm:px-7"
-              >
-                Pedir orçamento
-                <ArrowRight aria-hidden size={18} />
-              </Link>
-              <Link
-                href="/equipamentos"
-                className="inline-flex min-h-12 items-center justify-center rounded-full border border-gray-500 px-5 font-bold text-white transition-colors hover:border-macsport focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-macsport sm:px-7"
-              >
-                Ver equipamentos
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Banners Section */}
       <section className="w-full flex flex-col">
         <BannerSlider initialBanners={initialBanners} />
@@ -78,9 +49,9 @@ export default async function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6" data-aos="fade-up">
             <div>
-              <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
                 Nossa Linha de <span className="text-macsport">Equipamentos</span>
-              </h2>
+              </h1>
               <p className="text-text-muted max-w-xl">
                 Soluções robustas projetadas para entregar o máximo de eficiência em sua operação diária.
               </p>

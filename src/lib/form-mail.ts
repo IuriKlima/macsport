@@ -11,21 +11,20 @@ const smtpSchema = z.object({
   destination: z.email().default('contato@macsport.com.br'),
 });
 
-type DestinationEnv = 'COMERCIAL_EMAIL_DESTINO' | 'CURRICULOS_EMAIL_DESTINO';
 type SmtpSettings = z.infer<typeof smtpSchema>;
 
-export function getFormSmtpSettings(destinationEnv: DestinationEnv) {
+export function getFormSmtpSettings() {
   const smtp = smtpSchema.safeParse({
     SMTP_HOST: process.env.SMTP_HOST,
     SMTP_PORT: process.env.SMTP_PORT,
     SMTP_USER: process.env.SMTP_USER,
     SMTP_PASS: process.env.SMTP_PASS,
     SMTP_FROM: process.env.SMTP_FROM,
-    destination: process.env[destinationEnv],
+    destination: process.env.COMERCIAL_EMAIL_DESTINO,
   });
   if (smtp.success) return smtp.data;
 
-  const campos = smtp.error.issues.map(({ path }) => path[0] === 'destination' ? destinationEnv : path[0]);
+  const campos = smtp.error.issues.map(({ path }) => path[0] === 'destination' ? 'COMERCIAL_EMAIL_DESTINO' : path[0]);
   console.error('Configuração SMTP inválida para envio de formulários.', campos);
   return null;
 }

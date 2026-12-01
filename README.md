@@ -10,17 +10,20 @@ SMTP_PORT=465
 SMTP_USER=contato@macsport.com.br
 SMTP_PASS=senha_da_caixa_locaweb
 SMTP_FROM=contato@macsport.com.br
-CURRICULOS_EMAIL_DESTINO=contato@macsport.com.br
 COMERCIAL_EMAIL_DESTINO=contato@macsport.com.br
 ```
 
-Use o mesmo endereço da caixa da Locaweb em `SMTP_USER` e `SMTP_FROM`. Informe a senha da caixa em `SMTP_PASS` no EasyPanel. `CURRICULOS_EMAIL_DESTINO` recebe candidaturas e `COMERCIAL_EMAIL_DESTINO` recebe mensagens de Fale Conosco, solicitações de revenda e pedidos de orçamento. O endereço padrão para ambos é `contato@macsport.com.br`.
+Use o mesmo endereço da caixa da Locaweb em `SMTP_USER` e `SMTP_FROM`. Informe a senha da caixa em `SMTP_PASS` no EasyPanel. `COMERCIAL_EMAIL_DESTINO` recebe mensagens de Fale Conosco, solicitações de revenda e pedidos de orçamento e tem como padrão `contato@macsport.com.br`.
 
 Os formulários usam um campo oculto e um limite de envios por minuto como proteção antispam. O limite é aplicado em memória no processo do site.
 
-Os e-mails incluem os dados enviados no formulário. As candidaturas podem incluir um PDF ou Word de até 5 MB. Ao responder à mensagem, o endereço informado no formulário aparece como destinatário. O envio por e-mail funciona de forma independente do banco de dados.
+Os e-mails incluem os dados enviados no formulário. Ao responder à mensagem, o endereço informado no formulário aparece como destinatário. O envio por e-mail funciona de forma independente do banco de dados.
 
 Quando o Firebase Admin dos formulários está configurado, solicitações de revenda e pedidos de orçamento também são registrados nas coleções `revendas_leads` e `orcamentos` do painel.
+
+## Candidaturas pelo WhatsApp
+
+Em Trabalhe Conosco, o candidato informa nome, telefone, e-mail e cargo de interesse para abrir uma mensagem preenchida no WhatsApp da Macsport, no número (11) 97585-9004. Ele anexa o currículo e envia a mensagem na própria conversa.
 
 ## Getting Started
 

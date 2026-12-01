@@ -96,7 +96,7 @@ export async function handleCommercialForm<T extends FormProtectionFields>(
   const parsed = schema.safeParse(fields);
   if (!parsed.success || parsed.data.website) return errorResponse(invalidFields, 400);
 
-  const smtp = getFormSmtpSettings('COMERCIAL_EMAIL_DESTINO');
+  const smtp = getFormSmtpSettings();
   if (!smtp) return errorResponse('O envio está temporariamente indisponível.', 503);
 
   const rateLimit = limitFormSubmissions(request);
