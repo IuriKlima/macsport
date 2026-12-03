@@ -308,6 +308,22 @@
   border-bottom: 1px solid var(--border);
 }
 
+@media (width < 40rem) {
+  .tile .button {
+    gap: .25rem;
+    padding-inline: .45rem;
+    font-size: .75rem;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .tile .button svg {
+    flex: none;
+    width: .875rem;
+    height: .875rem;
+  }
+}
+
 .footer {
   scroll-margin-top: 4.5rem;
   padding-block: clamp(2rem, 5vw, 3.5rem);

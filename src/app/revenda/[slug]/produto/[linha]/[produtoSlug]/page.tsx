@@ -114,7 +114,7 @@ export default async function ResellerProductPage({ params }: Props) {
       {related.length > 0 && (
         <section className="mt-12 border-t border-border pt-9" aria-labelledby="mais-equipamentos">
           <h2 id="mais-equipamentos" className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">Mais equipamentos</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             {related.map(item => <ResellerProductTile key={item.id} product={item} />)}
           </div>
         </section>

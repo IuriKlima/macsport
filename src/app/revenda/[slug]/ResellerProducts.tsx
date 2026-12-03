@@ -22,23 +22,23 @@ export function ResellerProductTile({ product }: { product: Product }) {
               src={product.image}
               alt=""
               fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-contain p-4 sm:p-6"
+              sizes="(max-width: 1023px) 50vw, 33vw"
+              className="object-contain p-2.5 sm:p-6"
             />
           ) : (
             <Dumbbell size={40} className="text-text-muted" aria-hidden />
           )}
         </div>
-        <div className="p-4 sm:p-5">
-          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
+        <div className="p-2.5 sm:p-5">
+          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted sm:gap-x-3 sm:text-sm">
             <span className="font-semibold">{product.line}</span>
             {product.code && <span>Cód. {product.code}</span>}
           </div>
-          <h3 className="text-lg font-bold leading-snug tracking-tight">{product.name}</h3>
-          <span className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">Ver detalhes</span>
+          <h3 className="text-sm font-bold leading-snug tracking-tight wrap-anywhere sm:text-lg">{product.name}</h3>
+          <span className="mt-2 inline-block text-xs font-semibold underline underline-offset-4 sm:mt-3 sm:text-sm">Ver detalhes</span>
         </div>
       </Link>
-      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+      <div className="px-2.5 pb-2.5 sm:px-5 sm:pb-5">
         <AddToQuote product={product} />
       </div>
     </article>
@@ -113,7 +113,7 @@ export default function ResellerProducts({ products, initialLine, heading: Headi
 
         {matched.length ? (
           <>
-            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5">
               {matched.slice(0, visible).map(product => <ResellerProductTile key={product.id} product={product} />)}
             </div>
             {visible < matched.length && (
