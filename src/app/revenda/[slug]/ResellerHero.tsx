@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Pause, Play } from 'lucide-react';
 import styles from './storefront.module.css';
 
-type Slide = { line: string; image: string; href: string };
+type Slide = { line: string; image: string; mobileImage: string; href: string };
 
 export default function ResellerHero({ slides, children }: { slides: Slide[]; children: ReactNode }) {
   const [current, setCurrent] = useState(0);
@@ -26,16 +26,19 @@ export default function ResellerHero({ slides, children }: { slides: Slide[]; ch
   return (
     <section ref={hero} className={styles.hero} aria-labelledby="revenda-heading">
       <div className={styles.heroMedia} aria-hidden>
-        {slides.map(({ line, image }, index) => (
+        {slides.map(({ line, image, mobileImage }, index) => (
           <div key={line} data-current={index === current} className={styles.heroSlide}>
-            <Image
-              src={image}
-              alt=""
-              fill
-              sizes="100vw"
-              preload={index === 0}
-              loading={index === 0 ? undefined : 'eager'}
-            />
+            <picture>
+              <source media="(max-width: 700px)" srcSet={mobileImage} />
+              <Image
+                src={image}
+                alt=""
+                fill
+                sizes="100vw"
+                loading="eager"
+                fetchPriority={index === 0 ? 'high' : 'auto'}
+              />
+            </picture>
           </div>
         ))}
       </div>

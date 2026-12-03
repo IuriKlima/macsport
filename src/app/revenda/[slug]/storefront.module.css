@@ -395,17 +395,27 @@
   }
 
   .hero {
+    align-items: stretch;
     padding-block: 2rem 2.75rem;
   }
 
+  .heroGrid {
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .slideControls {
+    align-self: end;
+  }
+
   .heroSlide img {
-    object-position: 73% center;
+    object-position: center bottom;
   }
 
   .hero::after {
     background:
-      linear-gradient(90deg, #10120ff0, #10120fc4 55%, #10120f66),
-      linear-gradient(0deg, #10120fe8, transparent 64%);
+      linear-gradient(180deg, #10120f38, #10120f96 48%, #10120f0d 74%, #10120fa6),
+      linear-gradient(90deg, #10120f73, transparent 76%);
   }
 
   .heroTitle {

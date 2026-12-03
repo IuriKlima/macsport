@@ -15,8 +15,18 @@ import styles from './storefront.module.css';
 export const dynamic = 'force-dynamic';
 
 const featuredLines = [
-  { line: 'Uranos', machine: 'leg press regulavel', image: '/revendas-hero-uranos.webp' },
-  { line: 'Sigma', machine: 'supino multi funcional', image: '/revendas-hero-sigma.webp' },
+  {
+    line: 'Uranos',
+    machine: 'leg press regulavel',
+    image: '/revendas-hero-uranos.webp',
+    mobileImage: '/revendas-hero-uranos-mobile.webp',
+  },
+  {
+    line: 'Sigma',
+    machine: 'supino multi funcional',
+    image: '/revendas-hero-sigma.webp',
+    mobileImage: '/revendas-hero-sigma-mobile.webp',
+  },
 ];
 const macsportGoogle = 'https://www.google.com/maps/search/?api=1&query=' +
   encodeURIComponent('Macsport Av. Senador Teotônio Vilela 8500 São Paulo');
@@ -54,9 +64,10 @@ export default async function ResellerPage({ params }: Props) {
     const product = candidates.find(candidate => normalizeCatalogText(candidate.name).includes(machine)) ?? candidates[0];
     return product ? [product] : [];
   });
-  const slides = featuredLines.map(({ line, image }) => ({
+  const slides = featuredLines.map(({ line, image, mobileImage }) => ({
     line,
     image,
+    mobileImage,
     href: base + '/catalogo?linha=' + encodeURIComponent(line),
   }));
 
