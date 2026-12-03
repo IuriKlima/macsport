@@ -120,6 +120,9 @@ function toCard(product: Product): CatalogCard {
   };
 }
 
+export type { Product as CatalogProduct };
+export { normalize as normalizeCatalogText, toCard as toCatalogCard };
+
 export function getCatalogPage(products: Product[], query: CatalogQuery) {
   const terms = normalize(query.busca).split(/\s+/).filter(Boolean);
   const category = normalize(query.categoria);

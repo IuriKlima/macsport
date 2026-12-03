@@ -16,7 +16,10 @@ const reviews = [
   { nome: "Darlan Zanrosso", review: "Conheço a Mac Sport há muitos anos, empresa sólida e confiável com excelente atendimento. Sou sempre muito bem atendido pelo senhor Rubens." },
 ];
 
-export default function ReviewsSlider() {
+export default function ReviewsSlider({ title = 'O que nossos clientes dizem', googleUrl }: {
+  title?: string;
+  googleUrl?: string;
+}) {
   const sliderRef = useRef<HTMLDivElement>(null)
 
   const scroll = (direction: 'left' | 'right') => {
@@ -33,8 +36,8 @@ export default function ReviewsSlider() {
     <div className="mt-20 pt-16 border-t border-border relative">
       <div className="flex items-center gap-3 mb-10 flex-wrap justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-3xl font-bold">O que nossos clientes dizem</h2>
-          <div className="flex bg-white border border-gray-200 px-3 py-1 rounded-full text-black text-sm font-bold gap-1 items-center shadow-sm">
+          <h2 className="text-3xl font-bold">{title}</h2>
+          {!googleUrl && <div className="flex bg-white border border-gray-200 px-3 py-1 rounded-full text-black text-sm font-bold gap-1 items-center shadow-sm">
             <span className="font-bold tracking-tight">
               <span className="text-[#4285F4]">G</span>
               <span className="text-[#EA4335]">o</span>
@@ -44,16 +47,25 @@ export default function ReviewsSlider() {
               <span className="text-[#EA4335]">e</span>
             </span> 
             <Star size={14} className="text-yellow-500 fill-yellow-500 ml-1" /> 5.0
-          </div>
+          </div>}
         </div>
         <div className="flex gap-2">
+          {googleUrl && (
+            <a href={googleUrl} target="_blank" rel="noreferrer" className="self-center mr-2 text-sm font-semibold underline underline-offset-4">
+              Ver no Google
+            </a>
+          )}
           <button 
+            type="button"
+            aria-label="Avaliações anteriores"
             onClick={() => scroll('left')}
             className="w-10 h-10 rounded-full bg-card-bg hover:bg-[#F5C400] text-foreground hover:text-background flex items-center justify-center transition-colors border border-border"
           >
             <ChevronLeft size={20} />
           </button>
           <button 
+            type="button"
+            aria-label="Próximas avaliações"
             onClick={() => scroll('right')}
             className="w-10 h-10 rounded-full bg-card-bg hover:bg-[#F5C400] text-foreground hover:text-background flex items-center justify-center transition-colors border border-border"
           >
@@ -75,7 +87,7 @@ export default function ReviewsSlider() {
             <div className="flex gap-1 mb-3">
               {[...Array(5)].map((_, i) => <Star key={i} size={16} className="text-[#F5C400] fill-[#F5C400]" />)}
             </div>
-            <p className="text-text-muted mb-6 italic flex-grow text-sm leading-relaxed">"{dep.review}"</p>
+            <p className="text-text-muted mb-6 italic flex-grow text-sm leading-relaxed">&ldquo;{dep.review}&rdquo;</p>
             <div className="font-bold text-foreground text-sm mt-auto">— {dep.nome}</div>
           </div>
         ))}

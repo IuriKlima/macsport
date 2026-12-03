@@ -6,8 +6,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AccessibilityProvider } from "@/contexts/AccessibilityContext";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
-import { SiteHeader, SiteFooter } from "@/components/SiteLayoutManager";
-import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { SiteHeader, SiteFooter, SiteWhatsApp } from "@/components/SiteLayoutManager";
 import { SiteFooterContact } from "@/components/SiteFooterContact";
 import Script from "next/script";
 import { AOSProvider } from "@/components/AOSProvider";
@@ -224,7 +223,7 @@ export default function RootLayout({
                   </div>
                 </div>
               </footer>
-              <WhatsAppButton />
+              <SiteWhatsApp />
             </SiteFooter>
             </AOSProvider>
           </LanguageProvider>

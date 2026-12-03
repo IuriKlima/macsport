@@ -1,114 +1,115 @@
-import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { MapPin, ArrowLeft, Phone } from 'lucide-react'
-import { collection, getDocs } from "firebase/firestore"
-import { db } from "@/lib/firebase"
-import { getProducts, slugify } from '@/lib/products'
-import ResellerProducts from './ResellerProducts'
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { MapPin, MessageCircle } from 'lucide-react';
+import ReviewsSlider from '@/components/ReviewsSlider';
+import { normalizeCatalogText } from '@/lib/catalog';
+import { getProducts } from '@/lib/products';
+import { getReseller } from '@/lib/resellers';
+import { resellerProduct } from '@/lib/reseller-storefront';
+import ResellerHero from './ResellerHero';
+import ResellerProducts, { ResellerProductTile } from './ResellerProducts';
+import styles from './storefront.module.css';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RevendaLandingPage({ params }: { params: Promise<{ slug: string }> }) {
-  const resolvedParams = await params
-  
-  // 1. Fetch all revendas to find by slug
-  let revenda: any = null;
-  try {
-    const querySnapshot = await getDocs(collection(db, "revendas"))
-    const revendas = querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }))
-    
-    // Find matching revenda by slugifying the name
-    revenda = revendas.find((r: any) => slugify(r.nome) === resolvedParams.slug);
-  } catch (error) {
-    console.error("Erro ao buscar revenda:", error)
-  }
+const featuredLines = [
+  { line: 'Uranos', machine: 'leg press regulavel', image: '/revendas-hero-uranos.webp' },
+  { line: 'Sigma', machine: 'supino multi funcional', image: '/revendas-hero-sigma.webp' },
+];
+const macsportGoogle = 'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent('Macsport Av. Senador Teotônio Vilela 8500 São Paulo');
 
-  if (!revenda) {
-    notFound()
-  }
+type Props = { params: Promise<{ slug: string }> };
 
-  // 2. Fetch all products to display on the landing page
-  const allProducts = await getProducts();
-  
-  // Clean phone for whatsapp
-  const cleanPhone = revenda.telefone ? revenda.telefone.replace(/\D/g, '') : '';
-  const whatsappUrl = cleanPhone ? `https://wa.me/55${cleanPhone}` : '#';
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const reseller = await getReseller(slug);
+  if (!reseller) notFound();
+
+  return {
+    title: reseller.displayName + ' · Revenda autorizada',
+    description: 'Conheça ' + reseller.displayName + ', revenda autorizada Macsport. Acesse o catálogo e fale com a loja.',
+    alternates: { canonical: '/revenda/' + encodeURIComponent(slug) },
+    ...(reseller.logo ? { openGraph: { images: [{ url: reseller.logo, alt: 'Logo ' + reseller.displayName }] } } : {}),
+  };
+}
+
+export default async function ResellerPage({ params }: Props) {
+  const { slug } = await params;
+  const [reseller, allProducts] = await Promise.all([getReseller(slug), getProducts()]);
+  if (!reseller) notFound();
+
+  const base = '/revenda/' + encodeURIComponent(slug);
+  const about = reseller.about || (
+    'Conheça os equipamentos profissionais da Macsport e fale com a equipe da ' + reseller.displayName +
+    ' sobre os modelos, a disponibilidade e as condições para o seu projeto.'
+  );
+  const products = allProducts.map(item => resellerProduct(slug, item));
+  const catalog = products.map(({ id, name, code, image, line, href }) => ({ id, name, code, image, line, href }))
+    .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+  const featured = featuredLines.flatMap(({ line, machine }) => {
+    const candidates = products.filter(product => normalizeCatalogText(product.line) === line.toLowerCase() && product.image);
+    const product = candidates.find(candidate => normalizeCatalogText(candidate.name).includes(machine)) ?? candidates[0];
+    return product ? [product] : [];
+  });
+  const slides = featuredLines.map(({ line, image }) => ({
+    line,
+    image,
+    href: base + '/catalogo?linha=' + encodeURIComponent(line),
+  }));
 
   return (
-    <main className="min-h-screen bg-background text-foreground pb-16">
-      {/* Hero Banner */}
-      <section className="bg-gray-900 pt-32 pb-24 px-4 md:px-8 lg:px-16 relative overflow-hidden">
-        {/* Background elements */}
-        <div className="absolute top-0 right-0 w-1/2 h-full opacity-10 pointer-events-none">
-          <div className="w-full h-full bg-[#F5C400]" style={{ clipPath: 'polygon(20% 0, 100% 0, 100% 100%, 0% 100%)' }}></div>
-        </div>
-        
-        <div className="max-w-7xl mx-auto relative z-10">
-          <Link href="/revendas" className="inline-flex items-center text-gray-400 hover:text-[#F5C400] transition-colors mb-8 text-sm font-medium">
-            <ArrowLeft size={16} className="mr-2" />
-            VOLTAR PARA O MAPA DE REVENDAS
+    <main>
+      <ResellerHero slides={slides}>
+        <Link href="/revendas" className="mb-5 inline-block text-sm font-semibold text-text-muted hover:underline">
+          Todas as revendas
+        </Link>
+        {reseller.logo && (
+          <div className={styles.heroLogo}>
+            <Image
+              src={reseller.logo}
+              alt={'Logo ' + reseller.displayName}
+              fill
+              preload
+              sizes="(max-width: 700px) 85vw, 28rem"
+            />
+          </div>
+        )}
+        <p className="text-sm font-semibold text-text-muted">Revenda autorizada Macsport</p>
+        <h1 id="revenda-heading" className={reseller.logo ? 'sr-only' : styles.heroTitle}>{reseller.displayName}</h1>
+        {reseller.service && <p className="text-xl font-semibold tracking-tight sm:text-2xl">{reseller.service}</p>}
+        <p className="mt-4 max-w-xl whitespace-pre-line leading-7 text-text-muted">{about}</p>
+        {reseller.city && (
+          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-text-muted">
+            <MapPin size={17} aria-hidden /> {reseller.city}
+          </p>
+        )}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href="#catalogo" className={styles.button + ' ' + styles.primary}>Ver catálogo</a>
+          <Link href={base + '/contato'} className={styles.button + ' ' + styles.heroSecondary}>
+            <MessageCircle size={19} aria-hidden />
+            Falar com a revenda
           </Link>
-
-          <div className="inline-block px-3 py-1 bg-[#F5C400]/20 text-[#F5C400] text-xs font-bold tracking-wider rounded border border-[#F5C400]/30 mb-4 uppercase">
-            DISTRIBUIDOR AUTORIZADO MACSPORT
-          </div>
-          
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 text-white">
-            {revenda.nome}
-          </h1>
-          
-          <div className="flex flex-col md:flex-row gap-6 md:gap-12 text-gray-300 mb-10">
-            {revenda.cidade && revenda.endereco && (
-              <div className="flex items-start gap-3">
-                <MapPin className="text-[#F5C400] shrink-0 mt-1" size={24} />
-                <div>
-                  <p className="font-bold text-white mb-1">{revenda.cidade}</p>
-                  <p className="text-sm max-w-xs">{revenda.endereco}</p>
-                </div>
-              </div>
-            )}
-            
-            {revenda.telefone && (
-              <div className="flex items-start gap-3">
-                <Phone className="text-[#F5C400] shrink-0 mt-1" size={24} />
-                <div>
-                  <p className="font-bold text-white mb-1">Contato</p>
-                  <p className="text-sm">{revenda.telefone}</p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {cleanPhone && (
-            <a 
-              href={whatsappUrl} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 bg-[#25D366] text-white hover:bg-[#128C7E] transition-colors py-4 px-8 rounded-full text-lg font-bold shadow-lg hover:shadow-xl transform hover:-translate-y-1"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>
-              Falar no WhatsApp agora
-            </a>
-          )}
         </div>
-      </section>
+      </ResellerHero>
 
-      {/* Seção de Equipamentos Integrada */}
-      <section className="px-4 md:px-8 lg:px-16 -mt-10 relative z-20 mb-20">
-        <div className="max-w-7xl mx-auto bg-card-bg p-8 md:p-12 rounded-[2rem] border border-border shadow-2xl">
-          <div className="text-center max-w-3xl mx-auto mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Equipamentos Macsport</h2>
-            <p className="text-text-muted text-lg">
-              Conheça as linhas de produtos disponíveis. Solicite sua cotação diretamente com <strong className="text-[#F5C400]">{revenda.nome}</strong> para obter as melhores condições para sua academia na região.
-            </p>
+      {featured.length > 0 && (
+        <section className={styles.section + ' border-b border-border'} aria-labelledby="destaques">
+          <div className={styles.frame}>
+            <h2 id="destaques" className="mb-6 text-3xl font-bold tracking-tight">Equipamentos em destaque</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
+              {featured.map(product => <ResellerProductTile key={product.id} product={product} />)}
+            </div>
           </div>
+        </section>
+      )}
 
-          <ResellerProducts products={allProducts} resellerPhone={cleanPhone} resellerName={revenda.nome} resellerSlug={resolvedParams.slug} />
-        </div>
+      <ResellerProducts products={catalog} initialLine="" heading="h2" />
+      <section id="avaliacoes" className={styles.frame + ' pb-14'} aria-label="Avaliações da fabricante">
+        <ReviewsSlider title="Avaliações da Macsport no Google" googleUrl={macsportGoogle} />
       </section>
     </main>
-  )
+  );
 }
